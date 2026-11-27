@@ -106,8 +106,8 @@ export default function StoreSection({
     ...checked.map((item): Row => ({ type: "item", item })),
   ];
 
-  // Ob vsakem odprtju seznama so trgovine razprte; zloženost se ne shranjuje.
-  const [collapsed, setCollapsedState] = useState(false);
+  // Ob vsakem odprtju seznama so trgovine zložene; zloženost se ne shranjuje.
+  const [collapsed, setCollapsedState] = useState(true);
   const toggleCollapsed = () => setCollapsedState((c) => !c);
 
   return (

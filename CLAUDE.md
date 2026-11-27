@@ -255,7 +255,7 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   (kartica Aktualno, stalni seznam na dnu, višine glav, skrite kategorije) — ob
   spremembi videza popravi oba, sicer stran ob nalaganju skoči.
 - `vercel.json` `regions: ["dub1"]` — Supabase je v eu-west-1 (Irska).
-- Trgovine na seznamu so ob vsakem odprtju (aktualni in arhivirani seznam) **razprte**;
+- Trgovine na seznamu so ob vsakem odprtju (aktualni in arhivirani seznam) **zložene** (tudi `StoreGroup` in obiski v njej; `ListPreview` riše samo glave);
   zlaganje s klikom na glavo velja samo, dokler si na strani (se ne shranjuje).
 - Skupine po kategorijah so **privzeto skrite**; „Pokaži/Skrij kategorije“ v meniju ⋯ trgovine (`StoreSection`).
   Piškotek `cekar-s-kategorijami` (id-ji trgovin z vklopljenimi kategorijami, velja na vseh seznamih) bere strežnik.

@@ -8,7 +8,7 @@ import clsx from "@/lib/utils/clsx";
 
 // Trgovina, ki je na seznamu večkrat: ena glava (logo, ime, skupni znesek vseh
 // obiskov), pod njo obiski kot vgnezdene sekcije (StoreSection nested). Ob
-// odprtju je razprta, zloženost se ne shranjuje.
+// odprtju je zložena, zloženost se ne shranjuje.
 export default function StoreGroup({
   storeName,
   spent,
@@ -20,7 +20,7 @@ export default function StoreGroup({
   count: number;
   children: ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   return <StoreGroupFrame storeName={storeName} spent={spent} count={count} collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)}>{children}</StoreGroupFrame>;
 }
 

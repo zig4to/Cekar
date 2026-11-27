@@ -3,19 +3,16 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons";
-import { readShowCategories } from "@/lib/cekar/collapsed";
-import StoreLogo, { storeColor } from "@/components/cekar/StoreLogo";
+import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { VisitTitle } from "@/components/cekar/VisitDone";
 import { StoreGroupFrame } from "@/components/cekar/StoreGroup";
 import { groupVisits } from "@/lib/cekar/visits";
 import {
-  cachedCatalog,
   cachedList,
   cachedStoreName,
   isCachedSingleStore,
 } from "@/lib/cekar/preview";
-import { groupByCategory, makeCategoryOf } from "@/lib/cekar/categories";
 import { itemsLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import ListName from "@/components/cekar/ListName";
@@ -29,9 +26,6 @@ export default function ListPreview() {
   const summary = cachedList(id);
 
   if (!summary) return <ListSkeleton />;
-  const showCategoryIds = readShowCategories();
-  const { products, categories } = cachedCatalog();
-  const categoryOf = makeCategoryOf(products, categories);
 
   const renderVisit = (visit: (typeof summary.visits)[number], nested: boolean) => {
       const storeId = visit.storeId;
@@ -80,23 +74,7 @@ export default function ListPreview() {
           </section>
         );
       }
-      // enako kot StoreSection: neodkljukani po kategorijah, odkljukani na dnu
-      const groups = groupByCategory(
-        items.filter((i) => !i.checked),
-        categoryOf,
-        categories
-      );
-      const hideCategories = !showCategoryIds.includes(storeId);
-      const showHeaders = !hideCategories && groups.some((g) => g.id !== null);
-      const rows = [
-        ...(hideCategories
-          ? items.filter((i) => !i.checked).map((item) => ({ header: null, item }))
-          : groups.flatMap((g) => [
-              ...(showHeaders ? [{ header: g.name, item: null }] : []),
-              ...g.items.map((item) => ({ header: null, item })),
-            ])),
-        ...items.filter((i) => i.checked).map((item) => ({ header: null, item })),
-      ];
+      // enako kot StoreSection: ob odprtju seznama je trgovina zložena (samo glava)
       return (
         <section
           key={visit.id}
@@ -107,12 +85,12 @@ export default function ListPreview() {
         >
           <header
             className={clsx(
-              "flex items-center gap-2 border-b border-gray-100 pl-3 pr-12 sm:py-2 dark:border-gray-800",
+              "flex items-center gap-2 pl-3 pr-12 sm:py-2",
               nested ? "bg-white dark:bg-gray-900" : "bg-emerald-50/60 dark:bg-emerald-950/20",
               nested || (!summary.isTemplate && visitInfo.doneAt) ? "py-3" : "py-4"
             )}
           >
-            <IconChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" />
+            <IconChevronDown className="h-4 w-4 flex-shrink-0 -rotate-90 text-gray-500 dark:text-gray-400" />
             {nested ? (
               <h3
                 className={clsx(
@@ -137,56 +115,6 @@ export default function ListPreview() {
             )}
             <span className="flex-1" />
           </header>
-            <>
-              {/* kot AddItemInput v StoreSection: vnos na vrhu */}
-              <div className="p-2">
-                <div
-                  className="h-10 rounded-md border"
-                  style={{ borderColor: storeColor(cachedStoreName(storeId)) ?? "#10b981" }}
-                />
-              </div>
-              <ul
-                className={clsx(
-                  "divide-y divide-gray-100 dark:divide-gray-800",
-                  rows.length > 0 && "border-t border-gray-100 dark:border-gray-800"
-                )}
-              >
-                {rows.map(({ header, item }, idx) =>
-                  !item ? (
-                    <li
-                      key={idx}
-                      className="bg-gray-50/70 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-950/40 dark:text-gray-400"
-                    >
-                      {header}
-                    </li>
-                  ) : (
-                  <li key={idx} className="flex items-center gap-3 px-3 py-2.5">
-                    {!summary.isTemplate && (
-                    <span
-                      className={clsx(
-                        "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
-                        item.checked
-                          ? "border-emerald-500 bg-emerald-500 text-white"
-                          : "border-gray-300 dark:border-gray-600"
-                      )}
-                    >
-                      {item.checked && <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />}
-                    </span>
-                    )}
-                    <span
-                      className={clsx(
-                        "min-w-0 break-words",
-                        item.checked && "text-gray-400 line-through dark:text-gray-500"
-                      )}
-                    >
-                      {item.name}
-                    </span>
-                    <QuantityBadge quantity={item.quantity} checked={item.checked} />
-                  </li>
-                  )
-                )}
-              </ul>
-            </>
         </section>
       );
   };
@@ -233,6 +161,7 @@ export default function ListPreview() {
             storeName={cachedStoreName(group.storeId)}
             count={group.visits.length}
             spent={null}
+            collapsed
           >
             {group.visits.map((visit) => renderVisit(visit, true))}
           </StoreGroupFrame>
