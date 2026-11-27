@@ -153,11 +153,13 @@ export default function ListsHome({
                   <div className="min-w-0 flex-1">
                     {/* naslov ima celo vrstico zase (po potrebi se prelomi), pod njim trgovine */}
                     <p className={clsx("break-words font-medium", current && "text-lg")}><ListName name={l.name} /></p>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <p className="min-w-0 flex-1 truncate text-sm text-gray-500 dark:text-gray-400">
-                        {l.storeNames.length ? l.storeNames.join(" · ") : "Brez trgovin"}
-                      </p>
-                    </div>
+                    {l.storeNames.length > 0 && (
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <p className="min-w-0 flex-1 truncate text-sm text-gray-500 dark:text-gray-400">
+                          {l.storeNames.join(" · ")}
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <IconChevronRight className="h-4 w-4 flex-shrink-0 text-gray-400" />
                 </Link>
