@@ -219,11 +219,10 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   (kartica Aktualno, stalni seznam na dnu, višine glav, skrite kategorije) — ob
   spremembi videza popravi oba, sicer stran ob nalaganju skoči.
 - `vercel.json` `regions: ["dub1"]` — Supabase je v eu-west-1 (Irska).
-- Zložene trgovine: piškotek `cekar-zlozeno-<listId>` (`src/lib/cekar/collapsed.ts`),
-  ki ga `seznam/[id]/page.tsx` prebere na strežniku — ob osvežitvi brez
-  utripa odpri → zapri. (Ne v localStorage, ta je dosegljiv šele po hidraciji.)
-- „Skrij kategorije“ v meniju ⋯ trgovine (`StoreSection`) skrije skupine po kategorijah; piškotek
-  `cekar-brez-kategorij` (id-ji trgovin, velja na vseh seznamih) bere strežnik.
+- Trgovine na seznamu so ob vsakem odprtju (aktualni in arhivirani seznam) **razprte**;
+  zlaganje s klikom na glavo velja samo, dokler si na strani (se ne shranjuje).
+- Skupine po kategorijah so **privzeto skrite**; „Pokaži/Skrij kategorije“ v meniju ⋯ trgovine (`StoreSection`).
+  Piškotek `cekar-s-kategorijami` (id-ji trgovin z vklopljenimi kategorijami, velja na vseh seznamih) bere strežnik.
 
 ### PWA / middleware past
 

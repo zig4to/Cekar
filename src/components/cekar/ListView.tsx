@@ -69,14 +69,12 @@ function applyOp(items: CekarItem[], op: OptimisticOp): CekarItem[] {
 // revalidatePath; spremembe drugih članov pridejo prek Supabase realtime.
 export default function ListView({
   detail,
-  collapsedStoreIds,
-  noCategoryStoreIds,
+  showCategoryStoreIds,
   shoppingLists,
   newListName,
 }: {
   detail: CekarListDetail;
-  collapsedStoreIds: string[];
-  noCategoryStoreIds: string[]; // trgovine s skritimi kategorijami (piškotek)
+  showCategoryStoreIds: string[]; // trgovine z vklopljenimi kategorijami (piškotek)
   shoppingLists: { id: string; name: string }[]; // cilji za "Zapiši na seznam"
   newListName: string; // predlog imena novega seznama ("Trgovina November #3")
 }) {
@@ -382,8 +380,7 @@ export default function ListView({
           onEdit={setEditingItem}
           onQuantity={onQuantity}
           onRemoveStore={() => onRemoveStore(store.id)}
-          initialCollapsed={collapsedStoreIds.includes(store.id)}
-          initialHideCategories={noCategoryStoreIds.includes(store.id)}
+          initialHideCategories={!showCategoryStoreIds.includes(store.id)}
           categories={categories}
           categoryOf={categoryOf}
           receiptProps={{

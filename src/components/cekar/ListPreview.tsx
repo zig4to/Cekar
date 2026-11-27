@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons";
-import { readCollapsed, readNoCategories } from "@/lib/cekar/collapsed";
+import { readShowCategories } from "@/lib/cekar/collapsed";
 import StoreLogo, { storeColor } from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import {
@@ -25,8 +25,7 @@ export default function ListPreview() {
   const summary = cachedList(id);
 
   if (!summary) return <ListSkeleton />;
-  const collapsedIds = readCollapsed(summary.id);
-  const noCategoryIds = readNoCategories();
+  const showCategoryIds = readShowCategories();
   const { products, categories } = cachedCatalog();
   const categoryOf = makeCategoryOf(products, categories);
 
@@ -105,7 +104,7 @@ export default function ListPreview() {
           categoryOf,
           categories
         );
-        const hideCategories = noCategoryIds.includes(storeId);
+        const hideCategories = !showCategoryIds.includes(storeId);
         const showHeaders = !hideCategories && groups.some((g) => g.id !== null);
         const rows = [
           ...(hideCategories
@@ -116,30 +115,20 @@ export default function ListPreview() {
               ])),
           ...items.filter((i) => i.checked).map((item) => ({ header: null, item })),
         ];
-        const collapsed = collapsedIds.includes(storeId);
         return (
           <section
             key={storeId}
             className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
           >
             <header
-              className={clsx(
-                "flex items-center gap-2 bg-emerald-50/60 py-4 pl-3 pr-12 sm:py-2 dark:bg-emerald-950/20",
-                !collapsed && "border-b border-gray-100 dark:border-gray-800"
-              )}
+              className="flex items-center gap-2 border-b border-gray-100 bg-emerald-50/60 py-4 pl-3 pr-12 sm:py-2 dark:border-gray-800 dark:bg-emerald-950/20"
             >
-              <IconChevronDown
-                className={clsx(
-                  "h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400",
-                  collapsed && "-rotate-90"
-                )}
-              />
+              <IconChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" />
               <StoreLogo name={cachedStoreName(storeId)} className="h-7 w-7 sm:h-5 sm:w-5" />
               <h2 className="min-w-0 flex-1 truncate text-lg font-semibold sm:text-base">
                 {cachedStoreName(storeId)}
               </h2>
             </header>
-            {!collapsed && (
               <>
                 {/* kot AddItemInput v StoreSection: vnos na vrhu */}
                 <div className="p-2">
@@ -190,7 +179,6 @@ export default function ListPreview() {
                   )}
                 </ul>
               </>
-            )}
           </section>
         );
       })}

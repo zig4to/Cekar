@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import Menu, { MenuItem } from "@/components/ui/Menu";
 import {
@@ -21,7 +21,7 @@ import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { MAX_QUANTITY } from "@/lib/cekar/text";
-import { setCollapsed, setNoCategories } from "@/lib/cekar/collapsed";
+import { setShowCategories } from "@/lib/cekar/collapsed";
 import { groupByCategory } from "@/lib/cekar/categories";
 import clsx from "@/lib/utils/clsx";
 import type {
@@ -33,9 +33,6 @@ import type {
 
 // Izdelek, ki še čaka na potrditev strežnika (optimistično dodan).
 const isTemp = (item: CekarItem) => item.id.startsWith("temp-");
-
-// Starejša različica je zloženost hranila v localStorage — enkrat prenesemo v piškotek.
-const legacyKey = (listId: string, storeId: string) => `cekar-collapsed:${listId}:${storeId}`;
 
 // Ena trgovina na seznamu: glava, checklista (neodkljukani po kategorijah,
 // znotraj po vrstnem redu dodajanja; odkljukani na dnu) in vnos s predlogi.
@@ -50,8 +47,7 @@ export default function StoreSection({
   onEdit,
   onQuantity,
   onRemoveStore,
-  initialCollapsed,
-  initialHideCategories = false,
+  initialHideCategories = true,
   categories,
   categoryOf,
   template = false,
@@ -69,8 +65,7 @@ export default function StoreSection({
   onEdit: (item: CekarItem) => void;
   onQuantity: (item: CekarItem, quantity: number) => void;
   onRemoveStore: () => void;
-  initialCollapsed: boolean; // iz piškotka, prebranega na strežniku
-  initialHideCategories?: boolean; // oko: brez skupin po kategorijah (piškotek)
+  initialHideCategories?: boolean; // brez skupin po kategorijah (privzeto; piškotek hrani vklopljene)
   categories: CekarCategory[];
   categoryOf: (item: CekarItem) => string | null;
   template?: boolean; // stalni seznam: brez odkljukanja
@@ -106,25 +101,9 @@ export default function StoreSection({
     ...checked.map((item): Row => ({ type: "item", item })),
   ];
 
-  const [collapsed, setCollapsedState] = useState(initialCollapsed);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(legacyKey(listId, store.id)) === "1") {
-        localStorage.removeItem(legacyKey(listId, store.id));
-        setCollapsed(listId, store.id, true);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setCollapsedState(true);
-      }
-    } catch {
-      /* zasebni način */
-    }
-  }, [listId, store.id]);
-
-  const toggleCollapsed = () => {
-    const next = !collapsed;
-    setCollapsedState(next);
-    setCollapsed(listId, store.id, next);
-  };
+  // Ob vsakem odprtju seznama so trgovine razprte; zloženost se ne shranjuje.
+  const [collapsed, setCollapsedState] = useState(false);
+  const toggleCollapsed = () => setCollapsedState((c) => !c);
 
   return (
     <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -188,7 +167,7 @@ export default function StoreSection({
                   close();
                   const next = !hideCategories;
                   setHideCategories(next);
-                  setNoCategories(store.id, next);
+                  setShowCategories(store.id, !next);
                 }}
               >
                 {hideCategories ? <IconEye /> : <IconEyeOff />}

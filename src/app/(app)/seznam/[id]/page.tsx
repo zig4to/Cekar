@@ -2,12 +2,12 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getListDetail, getNewListName, getShoppingListNames } from "@/lib/data/cekar";
-import { NO_CATEGORIES_COOKIE, collapsedCookie, parseCollapsed } from "@/lib/cekar/collapsed";
+import { SHOW_CATEGORIES_COOKIE, parseCollapsed } from "@/lib/cekar/collapsed";
 import ListView from "@/components/cekar/ListView";
 
 // Članstvo preveri layout (nečlan vidi Onboarding), RLS pa seznam drugega
-// gospodinjstva skrije — zato tu samo en krog poizvedb. Zložene trgovine
-// pridejo iz piškotka, da se ob osvežitvi ne odprejo in zaprejo.
+// gospodinjstva skrije — zato tu samo en krog poizvedb. Vklopljene kategorije
+// pridejo iz piškotka, da se ob osvežitvi ne prikažejo in skrijejo.
 export default async function ListPage({
   params,
 }: {
@@ -23,13 +23,11 @@ export default async function ListPage({
     getNewListName(supabase),
   ]);
   if (!detail) notFound();
-  const collapsed = parseCollapsed(jar.get(collapsedCookie(id))?.value);
-  const noCategories = parseCollapsed(jar.get(NO_CATEGORIES_COOKIE)?.value);
+  const showCategories = parseCollapsed(jar.get(SHOW_CATEGORIES_COOKIE)?.value);
   return (
     <ListView
       detail={detail}
-      collapsedStoreIds={collapsed}
-      noCategoryStoreIds={noCategories}
+      showCategoryStoreIds={showCategories}
       shoppingLists={shoppingLists}
       newListName={newListName}
     />
