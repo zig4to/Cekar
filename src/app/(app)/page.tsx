@@ -9,7 +9,9 @@ import {
   getProducts,
   getRecentArchived,
   getStores,
+  thisMonday,
 } from "@/lib/data/cekar";
+import { rollOverWeekLists } from "@/actions/cekar";
 import ListsHome from "@/components/cekar/ListsHome";
 
 export default async function HomePage() {
@@ -31,7 +33,12 @@ export default async function HomePage() {
       ensureWeekLists(supabase),
     ]);
   if (!membership) return null; // layout pokaže Onboarding
-  const lists = created > 0 ? await getListSummaries(supabase) : firstLists;
+  // nov teden: pretekli tedenski seznami se zaključijo, neodkljukani gredo naprej
+  const monday = thisMonday();
+  const stale = firstLists.filter((l) => l.weekStart && l.weekStart < monday);
+  if (stale.length) await rollOverWeekLists();
+  const lists =
+    created > 0 || stale.length ? await getListSummaries(supabase) : firstLists;
   return (
     <ListsHome
       lists={lists}

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/supabase/auth";
 import { guessCategory } from "@/lib/cekar/categories";
 import { RECEIPT_BUCKET } from "@/lib/cekar/receipt-bucket";
-import { getNewListName, hasWeekList, transferWeek } from "@/lib/data/cekar";
+import { getNewListName, hasWeekList, thisMonday, transferWeek } from "@/lib/data/cekar";
 
 export type CekarResult = { error?: string };
 
@@ -161,10 +161,10 @@ export async function archiveListAction(listId: string): Promise<CekarResult> {
 }
 
 // Ob zaključku nakupa dobijo dan še obiski, ki ga nimajo (brez računa).
-async function finishVisits(supabase: Supa, listId: string) {
+async function finishVisits(supabase: Supa, listId: string, at = new Date().toISOString()) {
   await supabase
     .from("cekar_list_stores")
-    .update({ done_at: new Date().toISOString() })
+    .update({ done_at: at })
     .eq("list_id", listId)
     .is("done_at", null);
 }
@@ -349,6 +349,48 @@ async function transferTarget(
     .single();
   if (error || !list) return { error: "Seznama ni bilo mogoče ustvariti." };
   return { id: list.id };
+}
+
+// Nov teden: tedenski seznami preteklih tednov se sami zaključijo (kot „Nakup
+// opravljen“) — neodkljukani gredo na seznam tekočega tedna v isto trgovino
+// (neopravljen obisk, brez dneva), seznam v arhiv. Prazen seznam (brez trgovin)
+// se izbriše. Kliče ga domača stran med izrisom, zato brez revalidatePath.
+export async function rollOverWeekLists(): Promise<CekarResult> {
+  const c = await ctx();
+  if (c.error !== undefined) return { error: c.error };
+  const { data: stale } = await c.supabase
+    .from("cekar_lists")
+    .select("id, week_start, cekar_list_stores(id)")
+    .lt("week_start", thisMonday())
+    .is("archived_at", null)
+    .order("week_start");
+  for (const row of stale ?? []) {
+    const l = {
+      id: row.id,
+      weekStart: row.week_start as string,
+      empty: !(row.cekar_list_stores as unknown as unknown[] | null)?.length,
+    };
+    if (l.empty) {
+      await c.supabase.from("cekar_lists").delete().eq("id", l.id).is("archived_at", null);
+      continue;
+    }
+    // nedelja tega tedna (ali zdaj, če je prej) = dan obiskov brez dneva
+    const sunday = new Date(`${l.weekStart}T12:00:00Z`);
+    sunday.setUTCDate(sunday.getUTCDate() + 6);
+    const at = new Date(Math.min(sunday.getTime(), Date.now())).toISOString();
+    // samo ta klic arhivira (vzporedno odprtje domače strani ne prenese dvakrat)
+    const { data: archived } = await c.supabase
+      .from("cekar_lists")
+      .update({ archived_at: at })
+      .eq("id", l.id)
+      .is("archived_at", null)
+      .select("id");
+    if (!archived?.length) continue;
+    await finishVisits(c.supabase, l.id, at);
+    await fillUnitPriceSpent(c.supabase, l.id);
+    await moveOpenItems(c, l.id, null);
+  }
+  return {};
 }
 
 export async function unarchiveListAction(listId: string): Promise<CekarResult> {

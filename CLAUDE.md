@@ -188,6 +188,10 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   Neodkljukani ob „Nakup opravljen“ / prenosu iz arhiva gredo na tedenski seznam
   `transferWeek` (teden za tedenskim seznamom ali tekoči; `cekar_week_list`), sicer
   na nov ročni seznam; izdelki v zadnji neopravljen obisk trgovine, brez podvajanja.
+  Nov teden: domača stran (če med seznami vidi pretekli tedenski seznam) pokliče
+  `rollOverWeekLists` — pretekli tedenski seznami gredo sami v arhiv (dan obiskov
+  brez dneva = nedelja tistega tedna), neodkljukani na tekoči teden; prazen se izbriše.
+  Ročni seznami se ne zaključujejo sami.
 - Ime ročnega seznama predlaga `getNewListName` („Nakup 27. 11.“, brez #N):
   „Nov seznam“, „Zapiši na seznam“.
 - `/seznam/[id]` `ListView` → `StoreSection` → `AddItemInput` (vedno na vrhu
