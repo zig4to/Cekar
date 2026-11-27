@@ -44,7 +44,7 @@ export default function ListsHome({
   products: CekarProduct[];
   categories: CekarCategory[];
   archived: { id: string; name: string }[]; // zadnji opravljeni nakupi
-  newListName: string; // predlog imena novega seznama ("Trgovina November #3")
+  newListName: string; // predlog imena novega seznama ("Nakup 27. 11.")
 }) {
   const [creating, setCreating] = useState(false);
   const [quickList, setQuickList] = useState<CekarListSummary | null>(null);
@@ -124,7 +124,7 @@ export default function ListsHome({
       ) : (
         <ul className="space-y-2 pt-2">
           {shoppingLists.map((l, i) => {
-            // najnovejši seznam (razvrščeni po created_at padajoče) = aktualni nakup;
+            // prvi = aktualni nakup (seznam tega tedna, getListSummaries);
             // njegova kartica nima overflow-hidden, ker oznaka sedi na zgornjem robu
             const current = i === 0;
             return (
@@ -247,7 +247,7 @@ export default function ListsHome({
         title="Nov nakupovalni seznam"
         label="Ime seznama"
         initialValue={newListName}
-        placeholder="npr. Trgovina November #1"
+        placeholder="npr. Nakup 27. 11."
         submitLabel="Ustvari"
         onSubmit={createListAction}
       />

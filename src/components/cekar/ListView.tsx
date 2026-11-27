@@ -74,11 +74,13 @@ export default function ListView({
   showCategoryStoreIds,
   shoppingLists,
   newListName,
+  transferName,
 }: {
   detail: CekarListDetail;
   showCategoryStoreIds: string[]; // trgovine z vklopljenimi kategorijami (piškotek)
   shoppingLists: { id: string; name: string }[]; // cilji za "Zapiši na seznam"
-  newListName: string; // predlog imena novega seznama ("Trgovina November #3")
+  newListName: string; // predlog imena novega seznama ("Nakup 27. 11.")
+  transferName: string; // kam gredo neodkljukani ob zaključku (npr. "December · 2. teden")
 }) {
   const { list, stores, visits, allStores, categories } = detail;
   const router = useRouter();
@@ -140,6 +142,8 @@ export default function ListView({
         id: list.id,
         name: list.name,
         isTemplate: list.is_template,
+        weekStart: list.week_start,
+        current: false, // rememberList ohrani vrednost z domače strani
         storeNames: stores.map((s) => s.name),
         storeIds: stores.map((s) => s.id),
         visits: visits.map((v) => ({ id: v.id, storeId: v.store.id, doneAt: v.doneAt })),
@@ -159,7 +163,7 @@ export default function ListView({
       detail.products,
       categories
     );
-  }, [archived, list.id, list.name, list.is_template, stores, visits, allStores, detail.items, detail.products, categories]);
+  }, [archived, list.id, list.name, list.is_template, list.week_start, stores, visits, allStores, detail.items, detail.products, categories]);
 
   const run = (op: OptimisticOp, action: () => Promise<{ error?: string }>) => {
     setError(null);
@@ -526,13 +530,10 @@ export default function ListView({
       <Modal
         open={finishStep === "info"}
         onClose={() => !finishing && setFinishStep(null)}
-        title="Nov nakup"
+        title="Naslednji nakup"
       >
         <p className="text-sm text-gray-700 dark:text-gray-200">
-          Ustvarjen bo nov nakup „{newListName}“.
-        </p>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          Nekupljeni izdelki ({transferable}) bodo preneseni.
+          Nekupljeni izdelki ({transferable}) gredo na „{transferName}“.
         </p>
         <div className="mt-4 flex justify-end">
           <Button autoFocus onClick={doFinish} disabled={finishing}>

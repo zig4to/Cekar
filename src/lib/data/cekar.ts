@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  CekarList,
   CekarListDetail,
   CekarListSummary,
   CekarArchivedList,
@@ -96,37 +97,92 @@ export async function getStoreProducts(supabase: Supa, storeId: string) {
   return data ?? [];
 }
 
-// Predlagano ime novega seznama: "Trgovina November #3" — zaporedna številka
-// = nakupovalni seznami (tudi arhivirani), ustvarjeni ta mesec (ljubljanski
-// čas), + 1.
-export async function getNewListName(supabase: Supa) {
-  const now = new Date();
-  const since = new Date(now.getTime() - 32 * 24 * 60 * 60 * 1000).toISOString();
+// Predlagano ime ročno ustvarjenega seznama: "Nakup 27. 11." (brez zaporedne
+// številke; tedenske sezname ustvari baza sama — cekar_ensure_week_lists).
+export function newListNameNow() {
+  const [, m, d] = DAY_KEY.format(new Date()).split("-").map(Number);
+  return `Nakup ${d}. ${m}.`;
+}
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function getNewListName(_supabase?: Supa) {
+  return newListNameNow();
+}
+
+// Tedenski seznami (0016): teden = od ponedeljka, pripada mesecu ponedeljka.
+const MONTH_NAMES = ["Januar", "Februar", "Marec", "April", "Maj", "Junij", "Julij",
+  "Avgust", "September", "Oktober", "November", "December"];
+
+// Ime tedenskega seznama ("December · 1. teden"), enako kot cekar_week_list_name.
+export function weekListName(monday: string) {
+  const [, m, d] = monday.split("-").map(Number);
+  return `${MONTH_NAMES[m - 1]} · ${Math.floor((d - 1) / 7) + 1}. teden`;
+}
+
+// Ponedeljek tekočega tedna ("2026-11-23") po ljubljanskem času.
+export const thisMonday = () => weekKey(new Date());
+
+export const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+// Teden, na katerega gredo neodkljukani izdelki ob zaključku nakupa: teden za
+// tedenskim seznamom (ali tekoči, če je ta že mimo); pri ročnem seznamu tekoči.
+export function transferWeek(list: Pick<CekarList, "week_start">) {
+  const now = thisMonday();
+  if (!list.week_start) return now;
+  const next = addDays(list.week_start, 7);
+  return next > now ? next : now;
+}
+
+// Tedenski seznami obstajajo od decembra 2026 (cekar_week_list).
+export const hasWeekList = (monday: string) => monday >= "2026-12-01";
+
+// Tedenski seznami od tega tedna naprej (za transferTargetName) — majhna
+// poizvedba, ki gre vzporedno z ostalimi.
+export async function getUpcomingWeekLists(supabase: Supa) {
   const { data } = await supabase
     .from("cekar_lists")
-    .select("created_at")
-    .eq("is_template", false)
-    .gte("created_at", since);
-  const key = monthKey(now);
-  const count = (data ?? []).filter((l) => monthKey(new Date(l.created_at)) === key).length;
-  const month = new Intl.DateTimeFormat("sl-SI", {
-    month: "long",
-    timeZone: "Europe/Ljubljana",
-  }).format(now);
-  return `Trgovina ${month.charAt(0).toUpperCase()}${month.slice(1)} #${count + 1}`;
+    .select("id, name, archived_at, week_start")
+    .gte("week_start", thisMonday());
+  return data ?? [];
+}
+
+// Ime seznama, na katerega gredo neodkljukani izdelki (besedilo potrditve);
+// enako izbere transferTarget v actions.
+export function transferTargetName(
+  list: Pick<CekarList, "id" | "week_start">,
+  weekLists: Awaited<ReturnType<typeof getUpcomingWeekLists>>
+) {
+  const week = transferWeek(list);
+  if (hasWeekList(week)) {
+    const target = weekLists.find((l) => l.week_start === week);
+    if (!target) return weekListName(week);
+    if (!target.archived_at && target.id !== list.id) return target.name;
+  }
+  return newListNameNow();
+}
+
+// Ob odprtju domače strani: tedenski seznami za tekoči in naslednji mesec.
+// Vrne število na novo ustvarjenih.
+export async function ensureWeekLists(supabase: Supa) {
+  const { data } = await supabase.rpc("cekar_ensure_week_lists");
+  return data ?? 0;
 }
 
 // Zadnji opravljeni nakupi za domačo stran (kompaktne kartice pod Aktualno).
 export async function getRecentArchived(supabase: Supa, limit = 5) {
   const { data } = await supabase
     .from("cekar_lists")
-    .select("id, name, created_at")
+    .select("id, name, created_at, week_start")
     .not("archived_at", "is", null)
     .order("archived_at", { ascending: false })
     .limit(limit);
-  // Prikaz po vrsti ustvarjanja (= po številkah v imenu "#N"), najnovejši zgoraj.
+  // Prikaz po tednu (tedenski seznami) oz. času ustvarjanja, najnovejši zgoraj.
+  const key = (l: { created_at: string; week_start: string | null }) => l.week_start ?? l.created_at;
   return (data ?? [])
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .sort((a, b) => key(b).localeCompare(key(a)))
     .map(({ id, name }) => ({ id, name }));
 }
 
@@ -154,7 +210,19 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
   if (!lists?.length) return [];
   const storeName = new Map(stores.map((s) => [s.id, s.name]));
 
-  return lists.map((l) => {
+  // Aktualni nakup = seznam tega tedna, sicer najnovejši (ročni) seznam. Za
+  // njim ročni seznami (najnovejši najprej), nato tedenski po tednih.
+  const monday = thisMonday();
+  const shopping = lists.filter((l) => !l.is_template);
+  const current =
+    shopping.find((l) => l.week_start === monday) ??
+    shopping.find((l) => !l.week_start) ??
+    shopping[0];
+  const rank = (l: CekarList) =>
+    l.id === current?.id ? "0" : l.week_start ? `2${l.week_start}` : `1${9e15 - Date.parse(l.created_at)}`;
+  const ordered = [...lists].sort((a, b) => rank(a).localeCompare(rank(b)));
+
+  return ordered.map((l) => {
     const own = (items ?? []).filter((i) => i.list_id === l.id);
     const visits = (listStores ?? []).filter(
       (ls) => ls.list_id === l.id && storeName.has(ls.store_id)
@@ -164,6 +232,8 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
       id: l.id,
       name: l.name,
       isTemplate: l.is_template,
+      weekStart: l.week_start,
+      current: l.id === current?.id,
       storeNames: storeIds.map((id) => storeName.get(id) ?? ""),
       storeIds,
       visits: visits.map((v) => ({ id: v.id, storeId: v.store_id, doneAt: v.done_at })),

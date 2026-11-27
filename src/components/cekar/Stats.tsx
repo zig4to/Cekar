@@ -67,9 +67,15 @@ const WEEKS = {
   },
 };
 
-// Kratko ime nakupa za stolpec: "Trgovina November #1" → "November 1".
+// Kratko ime nakupa za stolpec: "December · 1. teden" → "December 1",
+// "Trgovina November #1" → "November 1".
 const barName = (name: string) =>
-  name.replace(/trgovina/gi, "").replace(/#/g, "").replace(/s+/g, " ").trim() || name;
+  name
+    .replace(/s*·s*(d+). teden/i, " $1")
+    .replace(/trgovina/gi, "")
+    .replace(/#/g, "")
+    .replace(/s+/g, " ")
+    .trim() || name;
 
 type PeriodKind = typeof MONTHS | typeof WEEKS;
 

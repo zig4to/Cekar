@@ -31,7 +31,7 @@ export default function WriteToListDialog({
   items: TemplateItem[];
   stores: { id: string; name: string }[]; // trgovine stalnega seznama, v vrstnem redu
   lists: { id: string; name: string }[]; // nakupovalni seznami (brez stalnega)
-  newListName: string; // predlog: "Trgovina November #3"
+  newListName: string; // predlog: "Nakup 27. 11."
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [target, setTarget] = useState(NEW_LIST);

@@ -52,7 +52,7 @@ export function rememberList(
     else singleStores.delete(s.id);
   }
   const i = lists.findIndex((l) => l.id === summary.id);
-  if (i >= 0) lists = lists.map((l, j) => (j === i ? summary : l));
+  if (i >= 0) lists = lists.map((l, j) => (j === i ? { ...summary, current: l.current } : l));
   else lists = [summary, ...lists];
 }
 

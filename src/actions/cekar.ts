@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/supabase/auth";
 import { guessCategory } from "@/lib/cekar/categories";
 import { RECEIPT_BUCKET } from "@/lib/cekar/receipt-bucket";
-import { getNewListName } from "@/lib/data/cekar";
+import { getNewListName, hasWeekList, transferWeek } from "@/lib/data/cekar";
 
 export type CekarResult = { error?: string };
 
@@ -197,11 +197,12 @@ async function fillUnitPriceSpent(supabase: Supa, listId: string) {
   }
 }
 
-// Arhiv: neodkljukane (nekupljene) izdelke prenese na nov seznam skupaj s
+// Arhiv: neodkljukane (nekupljene) izdelke prenese na naslednji nakup skupaj s
 // trgovinami (brez default_items) — z arhiviranega seznama jih odstrani, da
 // jih ni mogoče prenesti dvakrat. visitId null = vsi obiski (v vrstnem redu
 // seznama), razen trgovin s ceno za kos (te štejejo izdelek kot kupljen).
-// Nov seznam dobi vsako trgovino enkrat. Preusmeri na nov seznam.
+// Naslednji nakup = tedenski seznam naslednjega tedna (transferWeek), sicer nov
+// seznam. Preusmeri nanj.
 export async function moveOpenItemsToNewListAction(
   listId: string,
   visitId: string | null
@@ -274,25 +275,44 @@ async function moveOpenItems(
     ...new Set((links ?? []).filter((l) => visitIds.includes(l.id)).map((l) => l.store_id)),
   ].filter((id) => open.some((i) => i.store_id === id));
 
-  const name = await getNewListName(c.supabase);
-  const { data: list, error } = await c.supabase
-    .from("cekar_lists")
-    .insert({ household_id: c.householdId, name, created_by: c.userId })
-    .select("id")
-    .single();
-  if (error || !list) return { error: "Seznama ni bilo mogoče ustvariti." };
-  const { error: linkError } = await c.supabase
-    .from("cekar_list_stores")
-    .insert(storeIds.map((id, i) => ({ list_id: list.id, store_id: id, position: i + 1 })));
-  if (linkError) return { error: "Trgovine ni bilo mogoče dodati." };
+  const targetId = await transferTarget(c, listId);
+  if ("error" in targetId) return targetId;
+  const list = { id: targetId.id };
+
+  // ciljni seznam (npr. tedenski) ima lahko trgovine in izdelke že: izdelek gre
+  // v zadnji neopravljen obisk trgovine (ali nov), že neodkljukanega ne podvoji
+  const [{ data: targetLinks }, { data: targetOpen }] = await Promise.all([
+    c.supabase
+      .from("cekar_list_stores")
+      .select("id, store_id, done_at")
+      .eq("list_id", list.id)
+      .order("position")
+      .order("created_at"),
+    c.supabase
+      .from("cekar_items")
+      .select("store_id, name")
+      .eq("list_id", list.id)
+      .eq("checked", false),
+  ]);
+  const openVisit = new Map<string, string>();
+  for (const l of targetLinks ?? []) if (!l.done_at) openVisit.set(l.store_id, l.id);
+  const onList = new Set((targetOpen ?? []).map((i) => `${i.store_id}:${i.name.toLowerCase()}`));
+  for (const storeId of storeIds) {
+    if (openVisit.has(storeId)) continue;
+    const res = await addVisit(c.supabase, list.id, storeId, undefined, false);
+    if ("error" in res) return res;
+    openVisit.set(storeId, res.visitId);
+  }
 
   for (const item of open) {
+    if (onList.has(`${item.store_id}:${item.name.toLowerCase()}`)) continue;
     // izdelek je v katalogu že z arhiviranega seznama — kategorija ostane
     const { error: addError } = await c.supabase.rpc("cekar_add_item", {
       p_list_id: list.id,
       p_store_id: item.store_id,
       p_name: item.name,
       p_quantity: item.quantity,
+      p_list_store_id: openVisit.get(item.store_id),
     });
     if (addError) return { error: "Izdelka ni bilo mogoče prenesti." };
   }
@@ -304,6 +324,31 @@ async function moveOpenItems(
       open.map((i) => i.id)
     );
   return { newListId: list.id };
+}
+
+// Seznam, na katerega gredo neodkljukani izdelki: tedenski seznam tedna
+// transferWeek (ustvari ga cekar_week_list), sicer nov ročni seznam.
+async function transferTarget(
+  c: { supabase: Supa; userId: string; householdId: string },
+  listId: string
+): Promise<{ id: string } | { error: string }> {
+  const { data: source } = await c.supabase
+    .from("cekar_lists")
+    .select("week_start")
+    .eq("id", listId)
+    .maybeSingle();
+  const week = transferWeek({ week_start: source?.week_start ?? null });
+  if (hasWeekList(week)) {
+    const { data: weekListId } = await c.supabase.rpc("cekar_week_list", { p_week: week });
+    if (weekListId && weekListId !== listId) return { id: weekListId };
+  }
+  const { data: list, error } = await c.supabase
+    .from("cekar_lists")
+    .insert({ household_id: c.householdId, name: await getNewListName(), created_by: c.userId })
+    .select("id")
+    .single();
+  if (error || !list) return { error: "Seznama ni bilo mogoče ustvariti." };
+  return { id: list.id };
 }
 
 export async function unarchiveListAction(listId: string): Promise<CekarResult> {

@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getListDetail, getNewListName, getShoppingListNames } from "@/lib/data/cekar";
+import {
+  getListDetail,
+  getNewListName,
+  getShoppingListNames,
+  getUpcomingWeekLists,
+  transferTargetName,
+} from "@/lib/data/cekar";
 import { SHOW_CATEGORIES_COOKIE, parseCollapsed } from "@/lib/cekar/collapsed";
 import ListView from "@/components/cekar/ListView";
 
@@ -17,10 +23,11 @@ export default async function ListPage({
   const [supabase, jar] = await Promise.all([createClient(), cookies()]);
   // imena seznamov rabi samo stalni seznam ("Zapiši na seznam"), poizvedba
   // pa je majhna in gre v istem krogu
-  const [detail, shoppingLists, newListName] = await Promise.all([
+  const [detail, shoppingLists, newListName, weekLists] = await Promise.all([
     getListDetail(supabase, id),
     getShoppingListNames(supabase),
     getNewListName(supabase),
+    getUpcomingWeekLists(supabase),
   ]);
   if (!detail) notFound();
   const showCategories = parseCollapsed(jar.get(SHOW_CATEGORIES_COOKIE)?.value);
@@ -30,6 +37,7 @@ export default async function ListPage({
       showCategoryStoreIds={showCategories}
       shoppingLists={shoppingLists}
       newListName={newListName}
+      transferName={transferTargetName(detail.list, weekLists)}
     />
   );
 }

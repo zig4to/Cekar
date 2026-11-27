@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/supabase/auth";
 import {
+  ensureWeekLists,
   getCategories,
   getListSummaries,
   getMembership,
@@ -16,7 +17,9 @@ export default async function HomePage() {
   const user = await getAuthUser(supabase);
   if (!user) return null;
 
-  const [membership, lists, stores, products, categories, archived, newListName] =
+  // Tedenski seznami se ustvarijo vzporedno z branjem; samo če je nastal nov
+  // (enkrat na teden/mesec), se seznami preberejo še enkrat.
+  const [membership, firstLists, stores, products, categories, archived, newListName, created] =
     await Promise.all([
       getMembership(supabase, user.id),
       getListSummaries(supabase),
@@ -25,8 +28,10 @@ export default async function HomePage() {
       getCategories(supabase),
       getRecentArchived(supabase),
       getNewListName(supabase),
+      ensureWeekLists(supabase),
     ]);
   if (!membership) return null; // layout pokaže Onboarding
+  const lists = created > 0 ? await getListSummaries(supabase) : firstLists;
   return (
     <ListsHome
       lists={lists}

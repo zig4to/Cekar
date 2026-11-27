@@ -113,7 +113,7 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
           <MoveOpenItems
             listId={l.id}
             visitId={null}
-            label={`Prenesi vse neodkljukane (${openTotal}) na nov seznam`}
+            label={`Prenesi vse neodkljukane (${openTotal}) na naslednji nakup`}
             groups={movable.map((s) => ({
               key: s.visitId,
               store: s.store,
@@ -157,7 +157,7 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
                   <MoveOpenItems
                     listId={l.id}
                     visitId={visitId}
-                    label={`Prenesi neodkljukane (${openItems.length}) na nov seznam`}
+                    label={`Prenesi neodkljukane (${openItems.length}) na naslednji nakup`}
                     groups={[{ key: visitId, store, items: openItems }]}
                     onError={setError}
                   />
@@ -246,7 +246,7 @@ function MoveOpenItems({
         ))}
       </div>
       <p className="mt-2.5 text-gray-600 dark:text-gray-300">
-        Izdelki gredo z arhiva na nov seznam.
+        Izdelki gredo z arhiva na seznam tega tedna (ali nov seznam).
       </p>
       <div className="mt-2 flex gap-2">
         <button

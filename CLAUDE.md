@@ -53,7 +53,7 @@ Supabase MCP ni na voljo; migracijo lahko poženeš prek Claude in Chrome v SQL
 Editorju projekta **ProjektiBaze** (`abjnxhfxjolwwxlckkje`, URL
 `supabase.com/dashboard/project/abjnxhfxjolwwxlckkje/sql/new`). Vpiši SQL kot
 eno vrstico (Monaco samodejno zapira oklepaje) in raje `if not exists` /
-`on conflict do nothing`. Izvedene so vse do vključno `0015`.
+`on conflict do nothing`. Izvedene so vse do vključno `0016`.
 
 Tabele (`0001_init.sql`):
 - `cekar_households` (`invite_code`), `cekar_members` (PK `user_id` → en
@@ -171,7 +171,8 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   (`/izdelki`), Statistika (na telefonu samo ikona), nastavitve. Uporabnik brez
   članstva vidi `Onboarding` namesto vsebine strani. Podstrani (statistika,
   izdelki, arhiv, katalog trgovine) imajo levo od naslova puščico nazaj.
-- `/` `ListsHome`: najnovejši seznam (`created_at` padajoče, prvi) je večja
+- `/` `ListsHome`: prvi seznam (`getListSummaries` razvrsti: aktualni = tedenski
+  seznam tega tedna, sicer najnovejši ročni; nato ročni, nato tedenski po tednih) je večja
   kartica z oznako „Aktualno“ na zgornjem robu (kartica brez `overflow-hidden`);
   kartice nimajo števca izdelkov. Pod njo vedno črta
   (`HomeDivider`), ostali
@@ -179,8 +180,16 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   zadnjih opravljenih nakupov (`getRecentArchived`; odprejo `/arhiv#nakup-<id>`, kjer `ArchiveList` ta nakup označi in pokaže). Na telefonu sta stalni seznam in povezava
   „Arhiv nakupov“ na dnu zaslona (vsebnik `max-sm:min-h-[calc(100dvh-5.5rem)]`,
   skupina `max-sm:mt-auto`).
-- Ime novega seznama predlaga `getNewListName` („Trgovina November #3“ = seznami,
-  ustvarjeni ta mesec, + 1): „Nov seznam“, „Zapiši na seznam“ in prenos iz arhiva.
+- **Tedenski seznami** (`0016_week_lists.sql`, `cekar_lists.week_start` = ponedeljek,
+  unique na gospodinjstvo): „December · 1. teden“ … — teden pripada mesecu svojega
+  ponedeljka. Domača stran ob vsakem odprtju (vzporedno z branjem) pokliče
+  `cekar_ensure_week_lists()`, ki ustvari tedne tekočega in naslednjega meseca
+  (od decembra 2026; izbrisan teden se ustvari znova, arhiviran ne).
+  Neodkljukani ob „Nakup opravljen“ / prenosu iz arhiva gredo na tedenski seznam
+  `transferWeek` (teden za tedenskim seznamom ali tekoči; `cekar_week_list`), sicer
+  na nov ročni seznam; izdelki v zadnji neopravljen obisk trgovine, brez podvajanja.
+- Ime ročnega seznama predlaga `getNewListName` („Nakup 27. 11.“, brez #N):
+  „Nov seznam“, „Zapiši na seznam“.
 - `/seznam/[id]` `ListView` → `StoreSection` → `AddItemInput` (vedno na vrhu
   sekcije, takoj pod glavo trgovine — tudi v `ListPreview`; predlogi: katalog
   te trgovine, brez šumnikov/velikih črk, brez izdelkov, ki so že neodkljukani).

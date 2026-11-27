@@ -61,6 +61,7 @@ export type CekarList = {
   created_by: string | null;
   archived_at: string | null;
   is_template: boolean; // stalni seznam (en na gospodinjstvo)
+  week_start: string | null; // tedenski seznam: ponedeljek tedna ("2026-12-07"), 0016
   created_at: string;
 };
 
@@ -126,6 +127,8 @@ export type Database = {
         Args: { p_code: string; p_display_name: string };
         Returns: string;
       };
+      cekar_week_list: { Args: { p_week: string }; Returns: string | null };
+      cekar_ensure_week_lists: { Args: Record<string, never>; Returns: number };
       cekar_add_item: {
         Args: {
           p_list_id: string;
@@ -154,6 +157,8 @@ export type CekarListSummary = {
   id: string;
   name: string;
   isTemplate: boolean;
+  weekStart: string | null; // tedenski seznam (ponedeljek)
+  current: boolean; // aktualni nakup (seznam tega tedna, sicer najnovejši)
   storeNames: string[];
   storeIds: string[]; // za hitro dodajanje (trgovine na seznamu najprej), vsaka enkrat
   visits: { id: string; storeId: string; doneAt: string | null }[]; // za ListPreview
