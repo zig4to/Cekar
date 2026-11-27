@@ -67,10 +67,11 @@ const WEEKS = {
   },
 };
 
-// Kratko ime nakupa za stolpec: "December · 1. teden" → "December 1",
+// Kratko ime nakupa za stolpec: "December · 1. teden (7.–13. 12.)" → "December 1",
 // "Trgovina November #1" → "November 1".
 const barName = (name: string) =>
   name
+    .replace(/s*(.*)s*$/, "")
     .replace(/s*·s*(d+). teden/i, " $1")
     .replace(/trgovina/gi, "")
     .replace(/#/g, "")

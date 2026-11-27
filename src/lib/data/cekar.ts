@@ -112,10 +112,13 @@ export async function getNewListName(_supabase?: Supa) {
 const MONTH_NAMES = ["Januar", "Februar", "Marec", "April", "Maj", "Junij", "Julij",
   "Avgust", "September", "Oktober", "November", "December"];
 
-// Ime tedenskega seznama ("December · 1. teden"), enako kot cekar_week_list_name.
+// Ime tedenskega seznama z obdobjem tedna ("December · 1. teden (7.–13. 12.)",
+// čez mejo meseca "(28. 12.–3. 1.)"), enako kot cekar_week_list_name.
 export function weekListName(monday: string) {
   const [, m, d] = monday.split("-").map(Number);
-  return `${MONTH_NAMES[m - 1]} · ${Math.floor((d - 1) / 7) + 1}. teden`;
+  const [, m2, d2] = addDays(monday, 6).split("-").map(Number);
+  const from = m === m2 ? `${d}.` : `${d}. ${m}.`;
+  return `${MONTH_NAMES[m - 1]} · ${Math.floor((d - 1) / 7) + 1}. teden (${from}–${d2}. ${m2}.)`;
 }
 
 // Ponedeljek tekočega tedna ("2026-11-23") po ljubljanskem času.
