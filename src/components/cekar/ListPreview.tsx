@@ -6,7 +6,7 @@ import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons
 import { readShowCategories } from "@/lib/cekar/collapsed";
 import StoreLogo, { storeColor } from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { VisitBadge } from "@/components/cekar/VisitDone";
+import { VisitTitle } from "@/components/cekar/VisitDone";
 import {
   cachedCatalog,
   cachedList,
@@ -79,7 +79,10 @@ export default function ListPreview() {
           return (
             <section
               key={visit.id}
-              className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-4 sm:py-2.5 dark:border-gray-800 dark:bg-gray-900"
+              className={clsx(
+                "flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 sm:py-2.5 dark:border-gray-800 dark:bg-gray-900",
+                !summary.isTemplate && visitInfo.doneAt ? "py-3" : "py-4"
+              )}
             >
               {!summary.isTemplate && item && (
                 <span
@@ -94,16 +97,17 @@ export default function ListPreview() {
                 </span>
               )}
               <StoreLogo name={storeName} className="h-7 w-7 sm:h-5 sm:w-5" />
-              <span
+              <VisitTitle
+                visit={visitInfo}
+                show={!summary.isTemplate}
                 className={clsx(
-                  "min-w-0 break-words text-lg font-medium sm:text-base",
+                  "min-w-0 break-words font-medium",
                   item?.checked && "text-gray-400 line-through dark:text-gray-500"
                 )}
+                after={item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
               >
                 {item?.name ?? storeName}
-              </span>
-              {item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
-              {!summary.isTemplate && <VisitBadge visit={visitInfo} />}
+              </VisitTitle>
             </section>
           );
         }
@@ -130,14 +134,21 @@ export default function ListPreview() {
             className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
           >
             <header
-              className="flex items-center gap-2 border-b border-gray-100 bg-emerald-50/60 py-4 pl-3 pr-12 sm:py-2 dark:border-gray-800 dark:bg-emerald-950/20"
+              className={clsx(
+                "flex items-center gap-2 border-b border-gray-100 bg-emerald-50/60 pl-3 pr-12 sm:py-2 dark:border-gray-800 dark:bg-emerald-950/20",
+                !summary.isTemplate && visitInfo.doneAt ? "py-3" : "py-4"
+              )}
             >
               <IconChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" />
               <StoreLogo name={cachedStoreName(storeId)} className="h-7 w-7 sm:h-5 sm:w-5" />
-              <h2 className="min-w-0 truncate text-lg font-semibold sm:text-base">
+              <VisitTitle
+                visit={visitInfo}
+                show={!summary.isTemplate}
+                as="h2"
+                className="min-w-0 truncate font-semibold"
+              >
                 {cachedStoreName(storeId)}
-              </h2>
-              {!summary.isTemplate && <VisitBadge visit={visitInfo} />}
+              </VisitTitle>
               <span className="flex-1" />
             </header>
               <>

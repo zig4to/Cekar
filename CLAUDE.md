@@ -89,7 +89,8 @@ jih prenese → `moveOpenItemsToNextVisitAction` (obstoječ neopravljen obisk is
 trgovine ali nov, na istem seznamu); šele potem morebitno „Zaključim nakup?“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
 („še en obisk“ → nov obisk takoj za zadnjim te trgovine, z `default_items`).
 Hitro dodaj in „Zapiši na seznam“ dodata v zadnji neopravljen obisk (ali nov).
-V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat.
+V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat
+(`VisitTitle`: opravljen obisk ima na telefonu ime zgoraj in dan spodaj, manjše).
 
 `0004_store_default_items.sql`: `cekar_stores.default_items text[]` — ko
 trgovino dodaš na seznam, `addStoreToListAction` te izdelke doda sam

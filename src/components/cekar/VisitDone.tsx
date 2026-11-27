@@ -1,10 +1,11 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useTransition, type ReactNode } from "react";
 import { MenuItem } from "@/components/ui/Menu";
 import { IconCheck, IconUndo } from "@/components/ui/icons";
 import { setVisitDoneAction } from "@/actions/cekar";
 import { visitDayLabel } from "@/lib/cekar/text";
+import clsx from "@/lib/utils/clsx";
 
 // Obisk trgovine na seznamu (ista trgovina je lahko na seznamu večkrat).
 export type VisitInfo = {
@@ -15,10 +16,17 @@ export type VisitInfo = {
 
 // Oznaka ob imenu trgovine: dan opravljenega obiska; neopravljen obisk
 // trgovine, ki je na seznamu večkrat, je „nov obisk“.
-export function VisitBadge({ visit }: { visit: VisitInfo }) {
+export function VisitBadge({ visit, stacked }: { visit: VisitInfo; stacked?: boolean }) {
   if (visit.doneAt) {
     return (
-      <span className="flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+      <span
+        className={clsx(
+          "flex-shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
+          // na telefonu pod imenom: brez ozadja, manjše
+          stacked &&
+            "max-sm:bg-transparent max-sm:p-0 max-sm:text-[0.8125rem] max-sm:leading-tight max-sm:text-emerald-700 max-sm:dark:bg-transparent max-sm:dark:text-emerald-400"
+        )}
+      >
         {visitDayLabel(visit.doneAt)}
       </span>
     );
@@ -27,6 +35,48 @@ export function VisitBadge({ visit }: { visit: VisitInfo }) {
   return (
     <span className="flex-shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
       nov obisk
+    </span>
+  );
+}
+
+// Ime trgovine (ali izdelka) z oznako obiska. Opravljen obisk: na telefonu je
+// ime zgoraj (manjše kot sicer) in dan spodaj; na računalniku v eni vrstici.
+export function VisitTitle({
+  visit,
+  show = true,
+  as: Tag = "span",
+  className,
+  after,
+  children,
+}: {
+  visit: VisitInfo;
+  show?: boolean; // stalni seznam nima obiskov
+  as?: "span" | "h2";
+  className?: string; // brez velikosti pisave (text-lg / sm:text-base doda sam)
+  after?: ReactNode; // ob imenu (npr. količina)
+  children: ReactNode;
+}) {
+  const stacked = show && visit.doneAt !== null;
+  return (
+    <span
+      className={clsx(
+        "flex min-w-0 gap-x-2",
+        stacked ? "max-sm:flex-col max-sm:gap-y-0.5 sm:items-center" : "items-center"
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <Tag
+          className={clsx(
+            className,
+            "sm:text-base",
+            stacked ? "max-sm:text-base max-sm:leading-tight" : "text-lg"
+          )}
+        >
+          {children}
+        </Tag>
+        {after}
+      </span>
+      {show && <VisitBadge visit={visit} stacked={stacked} />}
     </span>
   );
 }

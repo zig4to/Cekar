@@ -19,7 +19,7 @@ import AddItemInput from "@/components/cekar/AddItemInput";
 import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
-import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
+import { VisitDoneMenuItem, VisitTitle, type VisitInfo } from "@/components/cekar/VisitDone";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { MAX_QUANTITY } from "@/lib/cekar/text";
 import { setShowCategories } from "@/lib/cekar/collapsed";
@@ -120,7 +120,10 @@ export default function StoreSection({
           type="button"
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
-          className="flex min-w-0 flex-1 items-center gap-2 py-4 pl-3 text-left sm:py-2"
+          className={clsx(
+            "flex min-w-0 flex-1 items-center gap-2 pl-3 text-left sm:py-2",
+            !template && visit.doneAt ? "py-3" : "py-4"
+          )}
         >
           <IconChevronDown
             className={clsx(
@@ -129,8 +132,9 @@ export default function StoreSection({
             )}
           />
           <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-          <h2 className="min-w-0 truncate text-lg font-semibold sm:text-base">{store.name}</h2>
-          {!template && <VisitBadge visit={visit} />}
+          <VisitTitle visit={visit} show={!template} as="h2" className="min-w-0 truncate font-semibold">
+            {store.name}
+          </VisitTitle>
           <span className="flex-1" />
         </button>
         {/* znesek in račun ob nakupu — stalni seznam ju nima */}

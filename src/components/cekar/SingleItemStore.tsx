@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { IconCheck, IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
+import { VisitDoneMenuItem, VisitTitle, type VisitInfo } from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
 import { MAX_QUANTITY, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
@@ -57,7 +57,10 @@ export default function SingleItemStore({
         type="button"
         disabled={!item || pending || template}
         onClick={() => item && onToggle(item)}
-        className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-3 text-left sm:py-2.5"
+        className={clsx(
+          "flex min-w-0 flex-1 items-center gap-3 pl-3 text-left sm:py-2.5",
+          !template && visit.doneAt ? "py-3" : "py-4"
+        )}
       >
         {!template && item && (
           <span
@@ -72,17 +75,18 @@ export default function SingleItemStore({
           </span>
         )}
         <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-        <span
+        <VisitTitle
+          visit={visit}
+          show={!template}
           className={clsx(
-            "min-w-0 break-words text-lg font-medium sm:text-base",
+            "min-w-0 break-words font-medium",
             checked && "text-gray-400 line-through dark:text-gray-500",
             !item && "text-gray-400 dark:text-gray-500"
           )}
+          after={item && <QuantityBadge quantity={item.quantity} checked={checked} />}
         >
           {name}
-        </span>
-        {item && <QuantityBadge quantity={item.quantity} checked={checked} />}
-        {!template && <VisitBadge visit={visit} />}
+        </VisitTitle>
         {!template && item && price !== null && (
           <span
             title={`${item.quantity} × ${formatEur(price)}`}
