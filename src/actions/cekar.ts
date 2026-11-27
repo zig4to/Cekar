@@ -1050,7 +1050,8 @@ export async function deleteReceiptAction(receiptId: string): Promise<CekarResul
 
 // ===== Zapravljeno =====
 
-// Znesek za obisk trgovine; null pobriše vnos.
+// Znesek za obisk trgovine; null pobriše vnos. Vnesen znesek = obisk opravljen
+// (obisk brez dneva dobi današnjega, kot ob računu).
 export async function setStoreSpentAction(
   visitId: string,
   amount: number | null
@@ -1065,5 +1066,48 @@ export async function setStoreSpentAction(
     .update({ spent: amount === null ? null : Math.round(amount * 100) / 100 })
     .eq("id", visitId);
   if (error) return fail(undefined, "Shranjevanje ni uspelo.");
+  if (amount !== null) {
+    await c.supabase
+      .from("cekar_list_stores")
+      .update({ done_at: new Date().toISOString() })
+      .eq("id", visitId)
+      .is("done_at", null);
+  }
+  return done();
+}
+
+// Neodkljukane izdelke opravljenega obiska premakne v naslednji obisk iste
+// trgovine na istem seznamu: v obstoječ neopravljen obisk ali v nov (takoj
+// za zadnjim obiskom te trgovine, brez default_items).
+export async function moveOpenItemsToNextVisitAction(visitId: string): Promise<CekarResult> {
+  const c = await ctx();
+  if (c.error !== undefined) return { error: c.error };
+  const { data: visit } = await c.supabase
+    .from("cekar_list_stores")
+    .select("list_id, store_id")
+    .eq("id", visitId)
+    .maybeSingle();
+  if (!visit) return { error: "Obiska ni več na seznamu." };
+  const { data: others } = await c.supabase
+    .from("cekar_list_stores")
+    .select("id")
+    .eq("list_id", visit.list_id)
+    .eq("store_id", visit.store_id)
+    .is("done_at", null)
+    .neq("id", visitId)
+    .order("position", { ascending: false })
+    .limit(1);
+  let target = others?.[0]?.id;
+  if (!target) {
+    const res = await addVisit(c.supabase, visit.list_id, visit.store_id, undefined, false);
+    if ("error" in res) return { error: res.error };
+    target = res.visitId;
+  }
+  const { error } = await c.supabase
+    .from("cekar_items")
+    .update({ list_store_id: target })
+    .eq("list_store_id", visitId)
+    .eq("checked", false);
+  if (error) return fail(undefined, "Izdelkov ni bilo mogoče prenesti.");
   return done();
 }

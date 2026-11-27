@@ -82,8 +82,11 @@ obisk (`visit.id`), ne `store.id`** (`CekarListDetail.visits`, znesek `spent` je
 obisku). `store_id` ostane (katalog, predlogi, statistika). Trigger
 `cekar_fill_list_store_id` ob vstavljanju brez `list_store_id` izbere zadnji
 neopravljen obisk. `done_at` = dan obiska: nastavi ga prvi račun
-(`addReceiptAction`), ročno meni ⋯ „Obisk opravljen“ (`VisitDone.tsx`), ostale
-„Nakup opravljen“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
+(`addReceiptAction`) ali vnos zneska (`setStoreSpentAction`), ročno meni ⋯
+„Obisk opravljen“ (`VisitDone.tsx`), ostale „Nakup opravljen“. Po vnosu zneska
+`ListView` (če ima obisk neodkljukane) pokaže predogled izdelkov in vpraša, ali
+jih prenese → `moveOpenItemsToNextVisitAction` (obstoječ neopravljen obisk iste
+trgovine ali nov, na istem seznamu); šele potem morebitno „Zaključim nakup?“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
 („še en obisk“ → nov obisk takoj za zadnjim te trgovine, z `default_items`).
 Hitro dodaj in „Zapiši na seznam“ dodata v zadnji neopravljen obisk (ali nov).
 V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat.

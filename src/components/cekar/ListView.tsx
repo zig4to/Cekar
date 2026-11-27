@@ -9,6 +9,7 @@ import {
   deleteItemAction,
   finishListAction,
   deleteListAction,
+  moveOpenItemsToNextVisitAction,
   unarchiveListAction,
   removeStoreFromListAction,
   renameListAction,
@@ -30,6 +31,7 @@ import WriteToListDialog from "@/components/cekar/WriteToListDialog";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import ItemEditDialog from "@/components/cekar/ItemEditDialog";
+import StoreLogo from "@/components/cekar/StoreLogo";
 import type { CekarItem, CekarListDetail, CekarProduct } from "@/lib/types/database.types";
 
 type CategoryOp = { productId: string; categoryId: string | null };
@@ -94,6 +96,14 @@ export default function ListView({
   const [writing, setWriting] = useState(false);
   const [finishStep, setFinishStep] = useState<"ask" | "info" | null>(null);
   const [finishing, startFinishing] = useTransition();
+  // po vnosu zneska: neodkljukane izdelke obiska prenesem v naslednji obisk?
+  const [moveAsk, setMoveAsk] = useState<{
+    visitId: string;
+    storeName: string;
+    items: CekarItem[];
+    askFinish: boolean; // potem še vprašanje o zaključku nakupa
+  } | null>(null);
+  const [moving, startMoving] = useTransition();
   const isTemplate = list.is_template;
   const archived = list.archived_at !== null;
   const spentTotal = visits.reduce((a, v) => a + (v.spent ?? 0), 0);
@@ -252,15 +262,41 @@ export default function ListView({
   };
   // Vpisan zadnji manjkajoči znesek (trgovine z izdelki, ki znesek sploh imajo)
   // → vprašaj, ali zaključimo nakup.
+  // Vnesen znesek = obisk opravljen. Ima obisk neodkljukane izdelke → vprašaj,
+  // ali gredo v naslednji obisk te trgovine (s predogledom izdelkov).
   const onSpentSaved = (visitId: string, amount: number | null) => {
     const visit = visits.find((v) => v.id === visitId);
-    if (amount === null || archived || isTemplate || !visit || visit.spent !== null) return;
+    if (amount === null || archived || isTemplate || !visit) return;
     const required = visits.filter(
       (v) => !v.store.single_item && items.some((i) => i.list_store_id === v.id)
     );
-    if (required.length && required.every((v) => v.id === visitId || v.spent !== null)) {
+    const askFinish =
+      visit.spent === null &&
+      required.length > 0 &&
+      required.every((v) => v.id === visitId || v.spent !== null);
+    const open = items.filter(
+      (i) => i.list_store_id === visitId && !i.checked && !i.id.startsWith("temp-")
+    );
+    if (open.length) {
+      setMoveAsk({ visitId, storeName: visit.store.name, items: open, askFinish });
+    } else if (askFinish) {
       setFinishStep("ask");
     }
+  };
+  const answerMove = (move: boolean) => {
+    if (!moveAsk) return;
+    if (!move) {
+      setMoveAsk(null);
+      if (moveAsk.askFinish) setFinishStep("ask");
+      return;
+    }
+    setError(null);
+    startMoving(async () => {
+      const res = await moveOpenItemsToNextVisitAction(moveAsk.visitId);
+      if (res.error) setError(res.error);
+      // izdelki so v novem obisku brez zneska → nakup še ni zaključen
+      setMoveAsk(null);
+    });
   };
 
   const total = items.length;
@@ -426,6 +462,48 @@ export default function ListView({
 
       {/* nakup opravljen → potrditev v istem mestu → seznam v arhiv */}
       {!isTemplate && !archived && <FinishShopping onConfirm={startFinish} pending={finishing} />}
+
+      <Modal
+        open={moveAsk !== null}
+        onClose={() => !moving && answerMove(false)}
+        title="Prenesem neodkljukane?"
+      >
+        {moveAsk && (
+          <>
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              V trgovini {moveAsk.storeName} ostajajo neodkljukani izdelki ({moveAsk.items.length}).
+              Prenesem jih na naslednji obisk te trgovine?
+            </p>
+            <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto rounded-md border border-gray-200 p-3 dark:border-gray-800">
+              <li className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+                <StoreLogo name={moveAsk.storeName} className="h-4 w-4" /> {moveAsk.storeName} · nov obisk
+              </li>
+              {moveAsk.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-baseline gap-1.5 text-sm text-gray-800 dark:text-gray-100"
+                >
+                  <span className="text-gray-400">•</span>
+                  <span className="min-w-0 break-words">{item.name}</span>
+                  {item.quantity > 1 && (
+                    <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                      {item.quantity}×
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => answerMove(false)} disabled={moving}>
+                Ne
+              </Button>
+              <Button autoFocus onClick={() => answerMove(true)} disabled={moving}>
+                {moving ? "Prenašam …" : "Da, prenesi"}
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
 
       <Modal
         open={finishStep === "ask"}
