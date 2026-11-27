@@ -10,6 +10,7 @@ import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import { formatEur, itemsLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import type { CekarArchivedList, CekarStore } from "@/lib/types/database.types";
+import ListName from "@/components/cekar/ListName";
 
 const dateLabel = (iso: string) =>
   new Date(iso).toLocaleDateString("sl-SI", {
@@ -95,7 +96,7 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <p className="min-w-0 flex-1 break-words font-medium">{l.name}</p>
+            <p className="min-w-0 flex-1 break-words font-medium"><ListName name={l.name} /></p>
             {l.spent > 0 && (
               <span className="flex-shrink-0 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                 {formatEur(l.spent)}

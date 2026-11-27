@@ -8,6 +8,7 @@ import { IconBook, IconChevronRight, IconPlus, IconRepeat } from "@/components/u
 import { itemsLabel } from "@/lib/cekar/text";
 import { ListSkeleton } from "@/components/cekar/ListPreview";
 import { cachedArchived, cachedHouseholdName, cachedLists } from "@/lib/cekar/preview";
+import ListName from "@/components/cekar/ListName";
 
 // Takojšnji pogled domače strani med nalaganjem: zadnji znani seznami v
 // enaki postavitvi kot ListsHome (brez interakcije, dokler ne pride
@@ -50,7 +51,7 @@ export default function HomePreview() {
             )}
             <div className={`flex min-w-0 flex-1 items-center gap-3 ${i === 0 ? "px-4 py-6" : "p-4"}`}>
               <div className="min-w-0 flex-1">
-                <p className={`break-words font-medium ${i === 0 ? "text-lg" : ""}`}>{l.name}</p>
+                <p className={`break-words font-medium ${i === 0 ? "text-lg" : ""}`}><ListName name={l.name} /></p>
                 <div className="mt-0.5 flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate text-sm text-gray-500 dark:text-gray-400">
                     {l.storeNames.length ? l.storeNames.join(" · ") : "Brez trgovin"}

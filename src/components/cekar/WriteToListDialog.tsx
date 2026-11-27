@@ -9,6 +9,7 @@ import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { copyTemplateAction } from "@/actions/cekar";
 import clsx from "@/lib/utils/clsx";
+import ListName from "@/components/cekar/ListName";
 
 type TemplateItem = { id: string; store_id: string; name: string; quantity: number };
 
@@ -152,7 +153,7 @@ export default function WriteToListDialog({
                 <option value={NEW_LIST}>+ Nov seznam</option>
                 {lists.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.name}
+                    <ListName name={l.name} />
                   </option>
                 ))}
               </select>

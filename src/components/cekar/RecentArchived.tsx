@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IconBook, IconChevronRight } from "@/components/ui/icons";
+import ListName from "@/components/cekar/ListName";
 
 // Zadnji opravljeni nakupi pod kartico Aktualno: nizke kartice samo z imenom,
 // klik odpre arhiv (/arhiv#nakup-<id>, kartica označena). Uporabljata ListsHome in HomePreview (static =
@@ -23,7 +24,7 @@ export default function RecentArchived({
     const content = (
       <>
         <IconBook className="h-4 w-4 flex-shrink-0 text-gray-400" />
-        <span className="min-w-0 flex-1 truncate">{l.name}</span>
+        <span className="min-w-0 flex-1 truncate"><ListName name={l.name} /></span>
         <IconChevronRight className="h-4 w-4 flex-shrink-0 text-gray-400" />
       </>
     );

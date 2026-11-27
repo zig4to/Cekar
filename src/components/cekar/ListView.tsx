@@ -33,6 +33,7 @@ import Modal from "@/components/ui/Modal";
 import ItemEditDialog from "@/components/cekar/ItemEditDialog";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import type { CekarItem, CekarListDetail, CekarProduct } from "@/lib/types/database.types";
+import ListName from "@/components/cekar/ListName";
 
 type CategoryOp = { productId: string; categoryId: string | null };
 
@@ -318,7 +319,7 @@ export default function ListView({
           <IconArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold">{list.name}</h1>
+          <h1 className="truncate text-xl font-semibold"><ListName name={list.name} /></h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {isTemplate
               ? `Stalni seznam · ${itemsLabel(total)}`

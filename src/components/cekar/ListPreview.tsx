@@ -16,6 +16,7 @@ import {
 import { groupByCategory, makeCategoryOf } from "@/lib/cekar/categories";
 import { itemsLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
+import ListName from "@/components/cekar/ListName";
 
 // Takojšnji pogled seznama med nalaganjem (loading.tsx): iz povzetka, ki ga
 // je domača stran že imela, nariše glavo, trgovine in izdelke v enaki
@@ -41,7 +42,7 @@ export default function ListPreview() {
           <IconArrowLeft className="h-5 w-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold">{summary.name}</h1>
+          <h1 className="truncate text-xl font-semibold"><ListName name={summary.name} /></h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {summary.isTemplate
               ? `Stalni seznam · ${itemsLabel(summary.total)}`

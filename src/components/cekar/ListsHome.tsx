@@ -25,6 +25,7 @@ import type {
   CekarProduct,
   CekarStore,
 } from "@/lib/types/database.types";
+import ListName from "@/components/cekar/ListName";
 
 // Domača stran: vsi aktivni nakupovalni seznami, pod njimi stalni seznam
 // (tedenski nakup, gumb "Zapiši na seznam"). Vsaka kartica ima gumb
@@ -151,7 +152,7 @@ export default function ListsHome({
                 >
                   <div className="min-w-0 flex-1">
                     {/* naslov ima celo vrstico zase (po potrebi se prelomi), pod njim trgovine */}
-                    <p className={clsx("break-words font-medium", current && "text-lg")}>{l.name}</p>
+                    <p className={clsx("break-words font-medium", current && "text-lg")}><ListName name={l.name} /></p>
                     <div className="mt-0.5 flex items-center gap-2">
                       <p className="min-w-0 flex-1 truncate text-sm text-gray-500 dark:text-gray-400">
                         {l.storeNames.length ? l.storeNames.join(" · ") : "Brez trgovin"}
