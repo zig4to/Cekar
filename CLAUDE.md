@@ -53,7 +53,7 @@ Supabase MCP ni na voljo; migracijo lahko poženeš prek Claude in Chrome v SQL
 Editorju projekta **ProjektiBaze** (`abjnxhfxjolwwxlckkje`, URL
 `supabase.com/dashboard/project/abjnxhfxjolwwxlckkje/sql/new`). Vpiši SQL kot
 eno vrstico (Monaco samodejno zapira oklepaje) in raje `if not exists` /
-`on conflict do nothing`. Izvedene so vse do vključno `0017`.
+`on conflict do nothing`. Izvedene so vse do vključno `0018`.
 
 Tabele (`0001_init.sql`):
 - `cekar_households` (`invite_code`), `cekar_members` (PK `user_id` → en
@@ -180,9 +180,9 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   zadnjih opravljenih nakupov (`getRecentArchived`; odprejo `/arhiv#nakup-<id>`, kjer `ArchiveList` ta nakup označi in pokaže). Na telefonu sta stalni seznam in povezava
   „Arhiv nakupov“ na dnu zaslona (vsebnik `max-sm:min-h-[calc(100dvh-5.5rem)]`,
   skupina `max-sm:mt-auto`).
-- **Tedenski seznami** (`0016_week_lists.sql`, `0017` doda obdobje v ime; `cekar_lists.week_start` = ponedeljek,
-  unique na gospodinjstvo): „December · 1. teden (7.–13. 12.)“ … — teden pripada mesecu svojega
-  ponedeljka. Domača stran ob vsakem odprtju (vzporedno z branjem) pokliče
+- **Tedenski seznami** (`0016_week_lists.sql`, `0017` doda obdobje v ime, `0018` mesec po večini dni; `cekar_lists.week_start` = ponedeljek,
+  unique na gospodinjstvo): „December · 1. teden (30. 11.–6. 12.)“ … — teden (pon–ned) pripada mesecu,
+  v katerem ima večino dni (= mesecu četrtka, kot ISO; mesec ima 4 ali 5 tednov). Domača stran ob vsakem odprtju (vzporedno z branjem) pokliče
   `cekar_ensure_week_lists()`, ki ustvari tedne tekočega in naslednjega meseca
   (od decembra 2026; izbrisan teden se ustvari znova, arhiviran ne).
   Neodkljukani ob „Nakup opravljen“ / prenosu iz arhiva gredo na tedenski seznam
