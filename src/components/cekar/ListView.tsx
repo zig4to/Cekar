@@ -24,6 +24,8 @@ import Menu, { MenuItem } from "@/components/ui/Menu";
 import PromptDialog from "@/components/ui/PromptDialog";
 import { IconArrowLeft, IconCheck, IconPencil, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreSection from "@/components/cekar/StoreSection";
+import StoreGroup from "@/components/cekar/StoreGroup";
+import { groupVisits } from "@/lib/cekar/visits";
 import SingleItemStore from "@/components/cekar/SingleItemStore";
 import AddStoreDialog from "@/components/cekar/AddStoreDialog";
 import QuickAddDialog from "@/components/cekar/QuickAddDialog";
@@ -307,6 +309,63 @@ export default function ListView({
   const total = items.length;
   const checked = items.filter((i) => i.checked).length;
 
+  // en obisk: SingleItemStore ali StoreSection (nested = znotraj StoreGroup)
+  const renderVisit = (visit: (typeof visits)[number], nested: boolean) => {
+    const { store } = visit;
+      const own = items.filter((i) => i.list_store_id === visit.id);
+      const visitInfo = {
+        id: visit.id,
+        doneAt: visit.doneAt,
+        repeat: repeated.has(store.id),
+      };
+      if (store.single_item) {
+        return (
+          <SingleItemStore
+            listId={list.id}
+            key={visit.id}
+            store={store}
+            visit={visitInfo}
+            item={own.find((i) => !i.checked) ?? own[0]}
+            template={isTemplate}
+            onToggle={onToggle}
+            onQuantity={onQuantity}
+            onAdd={(name) => onAdd(store.id, name, 1, visit.id)}
+            onRemoveStore={() => onRemoveStore(visit.id)}
+          />
+        );
+      }
+      return (
+      <StoreSection
+        key={visit.id}
+        listId={list.id}
+        store={store}
+        visit={visitInfo}
+        items={own}
+        products={products.filter((p) => p.store_id === store.id)}
+        onToggle={onToggle}
+        onAdd={(name, quantity) => onAdd(store.id, name, quantity, visit.id)}
+        onDelete={onDelete}
+        onEdit={setEditingItem}
+        onQuantity={onQuantity}
+        onRemoveStore={() => onRemoveStore(visit.id)}
+        initialHideCategories={!showCategoryStoreIds.includes(store.id)}
+        categories={categories}
+        categoryOf={categoryOf}
+        receiptProps={{
+          householdId: list.household_id,
+          listId: list.id,
+          visitId: visit.id,
+          receipts: detail.receipts.filter((r) => r.list_store_id === visit.id),
+          onError: setError,
+        }}
+        spent={visit.spent}
+        onSpentSaved={(amount) => onSpentSaved(visit.id, amount)}
+        template={isTemplate}
+        nested={nested}
+      />
+      );
+  };
+
   return (
     // pb-24: zadnja trgovina ne sme ostati pod plavajočim gumbom
     <div className="space-y-4 pb-24">
@@ -401,58 +460,19 @@ export default function ListView({
         </p>
       )}
 
-      {visits.map((visit) => {
-        const { store } = visit;
-        const own = items.filter((i) => i.list_store_id === visit.id);
-        const visitInfo = {
-          id: visit.id,
-          doneAt: visit.doneAt,
-          repeat: repeated.has(store.id),
-        };
-        if (store.single_item) {
-          return (
-            <SingleItemStore
-              listId={list.id}
-              key={visit.id}
-              store={store}
-              visit={visitInfo}
-              item={own.find((i) => !i.checked) ?? own[0]}
-              template={isTemplate}
-              onToggle={onToggle}
-              onQuantity={onQuantity}
-              onAdd={(name) => onAdd(store.id, name, 1, visit.id)}
-              onRemoveStore={() => onRemoveStore(visit.id)}
-            />
-          );
-        }
+      {groupVisits(visits, (v) => v.store.id, (id) => !!stores.find((s) => s.id === id)?.single_item).map((group) => {
+        if (group.visits.length === 1) return renderVisit(group.visits[0], false);
+        const store = group.visits[0].store;
+        const withSpent = group.visits.filter((v) => v.spent !== null);
         return (
-        <StoreSection
-          key={visit.id}
-          listId={list.id}
-          store={store}
-          visit={visitInfo}
-          items={own}
-          products={products.filter((p) => p.store_id === store.id)}
-          onToggle={onToggle}
-          onAdd={(name, quantity) => onAdd(store.id, name, quantity, visit.id)}
-          onDelete={onDelete}
-          onEdit={setEditingItem}
-          onQuantity={onQuantity}
-          onRemoveStore={() => onRemoveStore(visit.id)}
-          initialHideCategories={!showCategoryStoreIds.includes(store.id)}
-          categories={categories}
-          categoryOf={categoryOf}
-          receiptProps={{
-            householdId: list.household_id,
-            listId: list.id,
-            visitId: visit.id,
-            receipts: detail.receipts.filter((r) => r.list_store_id === visit.id),
-            onError: setError,
-          }}
-          spent={visit.spent}
-          onSpentSaved={(amount) => onSpentSaved(visit.id, amount)}
-          template={isTemplate}
-        />
+          <StoreGroup
+            key={`skupina-${store.id}`}
+            storeName={store.name}
+            count={group.visits.length}
+            spent={withSpent.length ? withSpent.reduce((a, v) => a + (v.spent ?? 0), 0) : null}
+          >
+            {group.visits.map((visit) => renderVisit(visit, true))}
+          </StoreGroup>
         );
       })}
 

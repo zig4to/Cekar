@@ -21,7 +21,7 @@ import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import { VisitDoneMenuItem, VisitTitle, type VisitInfo } from "@/components/cekar/VisitDone";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { MAX_QUANTITY } from "@/lib/cekar/text";
+import { MAX_QUANTITY, visitDayLabel } from "@/lib/cekar/text";
 import { setShowCategories } from "@/lib/cekar/collapsed";
 import { groupByCategory } from "@/lib/cekar/categories";
 import clsx from "@/lib/utils/clsx";
@@ -56,6 +56,7 @@ export default function StoreSection({
   receiptProps,
   spent = null,
   onSpentSaved,
+  nested = false,
 }: {
   listId: string;
   store: CekarStore;
@@ -75,6 +76,7 @@ export default function StoreSection({
   receiptProps?: Omit<ComponentProps<typeof ReceiptButtons>, "store">;
   spent?: number | null; // zapravljeno v tej trgovini
   onSpentSaved?: (amount: number | null) => void;
+  nested?: boolean; // obisk v StoreGroup: glava z dnevom namesto logotipa in imena
 }) {
   const router = useRouter();
   const open = items
@@ -109,10 +111,16 @@ export default function StoreSection({
   const toggleCollapsed = () => setCollapsedState((c) => !c);
 
   return (
-    <section className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+    <section
+      className={clsx(
+        "overflow-hidden border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900",
+        nested ? "rounded-md" : "rounded-lg"
+      )}
+    >
       <header
         className={clsx(
-          "flex items-center gap-1 bg-emerald-50/60 pr-2 dark:bg-emerald-950/20",
+          "flex items-center gap-1 pr-2",
+          nested ? "bg-white dark:bg-gray-900" : "bg-emerald-50/60 dark:bg-emerald-950/20",
           !collapsed && "border-b border-gray-100 dark:border-gray-800"
         )}
       >
@@ -122,7 +130,7 @@ export default function StoreSection({
           aria-expanded={!collapsed}
           className={clsx(
             "flex min-w-0 flex-1 items-center gap-2 pl-3 text-left sm:py-2",
-            !template && visit.doneAt ? "py-3" : "py-4"
+            nested ? "py-3" : !template && visit.doneAt ? "py-3" : "py-4"
           )}
         >
           <IconChevronDown
@@ -131,10 +139,23 @@ export default function StoreSection({
               collapsed && "-rotate-90"
             )}
           />
-          <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-          <VisitTitle visit={visit} show={!template} as="h2" className="min-w-0 truncate font-semibold">
-            {store.name}
-          </VisitTitle>
+          {nested ? (
+            <h3
+              className={clsx(
+                "min-w-0 truncate font-semibold",
+                visit.doneAt ? "text-emerald-700 dark:text-emerald-400" : "text-gray-700 dark:text-gray-200"
+              )}
+            >
+              {visit.doneAt ? visitDayLabel(visit.doneAt) : "Nov obisk"}
+            </h3>
+          ) : (
+            <>
+              <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
+              <VisitTitle visit={visit} show={!template} as="h2" className="min-w-0 truncate font-semibold">
+                {store.name}
+              </VisitTitle>
+            </>
+          )}
           <span className="flex-1" />
         </button>
         {/* znesek in račun ob nakupu — stalni seznam ju nima */}

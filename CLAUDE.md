@@ -91,6 +91,11 @@ trgovine ali nov, na istem seznamu); šele potem morebitno „Zaključim nakup?�
 Hitro dodaj in „Zapiši na seznam“ dodata v zadnji neopravljen obisk (ali nov).
 V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat
 (`VisitTitle`: opravljen obisk ima na telefonu ime zgoraj in dan spodaj, manjše).
+Več obiskov iste trgovine je zloženih v eno kartico `StoreGroup` (logo, ime, „3 obiski“,
+skupni znesek; na mestu prvega obiska) z vgnezdenimi `StoreSection nested` (glava = dan
+ali „Nov obisk“, €, sponka, ⋯); vrstni red `groupVisits` (`src/lib/cekar/visits.ts`):
+neopravljeni najprej (najnovejši zgoraj), nato po dnevu padajoče. Enako `ListPreview`.
+Trgovine z enim izdelkom se ne zlagajo.
 
 `0004_store_default_items.sql`: `cekar_stores.default_items text[]` — ko
 trgovino dodaš na seznam, `addStoreToListAction` te izdelke doda sam
