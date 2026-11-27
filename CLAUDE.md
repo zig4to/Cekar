@@ -83,7 +83,7 @@ obisku). `store_id` ostane (katalog, predlogi, statistika). Trigger
 `cekar_fill_list_store_id` ob vstavljanju brez `list_store_id` izbere zadnji
 neopravljen obisk. `done_at` = dan obiska: nastavi ga prvi račun
 (`addReceiptAction`) ali vnos zneska (`setStoreSpentAction`), ročno meni ⋯
-„Obisk opravljen“ (`VisitDone.tsx`), ostale „Nakup opravljen“. Po vnosu zneska
+„Obisk opravljen“ (`VisitDone.tsx`), ostale „Nakupovanje zaključeno“. Po vnosu zneska
 `ListView` (če ima obisk neodkljukane) pokaže predogled izdelkov in vpraša, ali
 jih prenese → `moveOpenItemsToNextVisitAction` (obstoječ neopravljen obisk iste
 trgovine ali nov, na istem seznamu); šele potem morebitno „Zaključim nakup?“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
@@ -128,7 +128,7 @@ sekcije. Izdelek = `default_items[1]`. Nastavlja se zaenkrat samo v bazi.
 v meniju ⋯ vrstice `SingleItemStore` (`setStoreUnitPriceAction`). Ob odkljukanju
 `toggleItemAction` (`syncUnitPriceSpent`) zapiše `cekar_list_stores.spent` =
 količina × cena, ob odznačitvi ga pobriše; sprememba cene preračuna samo
-trenutni seznam. „Nakup opravljen“ (`fillUnitPriceSpent`) trgovinam s ceno brez
+trenutni seznam. „Nakupovanje zaključeno“ (`fillUnitPriceSpent`) trgovinam s ceno brez
 zneska zapiše količina × cena tudi za neodkljukan izdelek (ročnega zneska ne povozi).
 
 `0007_template_list.sql`: `cekar_lists.is_template` — **stalni seznam** (en na
@@ -191,7 +191,7 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   v katerem ima večino dni (= mesecu četrtka, kot ISO; mesec ima 4 ali 5 tednov). Domača stran ob vsakem odprtju (vzporedno z branjem) pokliče
   `cekar_ensure_week_lists()`, ki ustvari tedne tekočega in naslednjega meseca
   (od decembra 2026; izbrisan teden se ustvari znova, arhiviran ne).
-  Neodkljukani ob „Nakup opravljen“ / prenosu iz arhiva gredo na tedenski seznam
+  Neodkljukani ob „Nakupovanje zaključeno“ / prenosu iz arhiva gredo na tedenski seznam
   `transferWeek` (teden za tedenskim seznamom ali tekoči; `cekar_week_list`), sicer
   na nov ročni seznam; izdelki v zadnji neopravljen obisk trgovine, brez podvajanja.
   Nov teden: domača stran (če med seznami vidi pretekli tedenski seznam) pokliče
@@ -206,7 +206,7 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   Glava trgovine: logo, ime, € (`SpentButton`), sponka/računi (brez števca izdelkov),
   meni ⋯ (Uredi izdelke trgovine, Odstrani s seznama — potrditev v
   meniju, ne `window.confirm`; na dnu Skrij/Pokaži kategorije). Na telefonu je glava višja, logo in ime večja.
-- Arhiv: „Nakup opravljen“ pod „Dodaj trgovino“ (`FinishShopping` v `ListView`,
+- Arhiv: „Nakupovanje zaključeno“ pod „Dodaj trgovino“ (`FinishShopping` v `ListView`,
   potrditev na mestu) → `archiveListAction` nastavi `cekar_lists.archived_at`
   (stolpec iz 0001). `/arhiv` `ArchiveList` (`getArchivedLists`): kartica z
   datumom in vsoto, pod njo trgovine nakupa z `SpentButton` in `ReceiptButtons`

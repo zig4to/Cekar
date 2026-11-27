@@ -485,7 +485,7 @@ export default function ListView({
         <IconPlus /> Dodaj trgovino
       </button>
 
-      {/* nakup opravljen → potrditev v istem mestu → seznam v arhiv */}
+      {/* nakupovanje zaključeno → potrditev v istem mestu → seznam v arhiv */}
       {!isTemplate && !archived && <FinishShopping onConfirm={startFinish} pending={finishing} />}
 
       <Modal
@@ -563,11 +563,11 @@ export default function ListView({
         </div>
       </Modal>
 
-      {/* arhiviran seznam: pas na dnu strani (kjer je bil „Nakup opravljen“) */}
+      {/* arhiviran seznam: pas na dnu strani (kjer je bil „Nakupovanje zaključeno“) */}
       {archived && (
         <div className="flex items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
           <p className="min-w-0 flex-1 text-amber-900 dark:text-amber-200">
-            Nakup opravljen{" "}
+            Nakupovanje zaključeno{" "}
             {new Date(list.archived_at!).toLocaleDateString("sl-SI", {
               day: "numeric",
               month: "long",
@@ -644,7 +644,7 @@ export default function ListView({
   );
 }
 
-// "Nakup opravljen" pod "Dodaj trgovino": prvi klik odpre majhno potrditev
+// "Nakupovanje zaključeno" pod "Dodaj trgovino": prvi klik odpre majhno potrditev
 // na istem mestu (ne okna čez zaslon), potrditev zaključi nakup (onConfirm:
 // ob nekupljenih izdelkih še okno o novem nakupu).
 function FinishShopping({ onConfirm, pending }: { onConfirm: () => void; pending: boolean }) {
@@ -657,7 +657,7 @@ function FinishShopping({ onConfirm, pending }: { onConfirm: () => void; pending
         onClick={() => setConfirming(true)}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white py-2.5 text-sm font-medium text-gray-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 dark:hover:border-emerald-800 dark:hover:text-emerald-400"
       >
-        <IconCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Nakup opravljen
+        <IconCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Nakupovanje zaključeno
       </button>
     );
   }

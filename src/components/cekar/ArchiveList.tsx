@@ -58,7 +58,7 @@ export default function ArchiveList({ lists }: { lists: CekarArchivedList[] }) {
 
       {lists.length === 0 ? (
         <p className="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-          Ko na seznamu klikneš „Nakup opravljen“, se seznam premakne sem.
+          Ko na seznamu klikneš „Nakupovanje zaključeno“, se seznam premakne sem.
         </p>
       ) : (
         <ul className="space-y-3">

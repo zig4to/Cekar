@@ -143,7 +143,7 @@ export async function renameListAction(
   return done();
 }
 
-// "Nakup opravljen": seznam gre v arhiv (/arhiv) in izgine z domače strani.
+// "Nakupovanje zaključeno": seznam gre v arhiv (/arhiv) in izgine z domače strani.
 // Stalni seznam se ne arhivira.
 export async function archiveListAction(listId: string): Promise<CekarResult> {
   const c = await ctx();
