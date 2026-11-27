@@ -53,7 +53,7 @@ Supabase MCP ni na voljo; migracijo lahko poženeš prek Claude in Chrome v SQL
 Editorju projekta **ProjektiBaze** (`abjnxhfxjolwwxlckkje`, URL
 `supabase.com/dashboard/project/abjnxhfxjolwwxlckkje/sql/new`). Vpiši SQL kot
 eno vrstico (Monaco samodejno zapira oklepaje) in raje `if not exists` /
-`on conflict do nothing`. Izvedene so vse do vključno `0014`.
+`on conflict do nothing`. Izvedene so vse do vključno `0015`.
 
 Tabele (`0001_init.sql`):
 - `cekar_households` (`invite_code`), `cekar_members` (PK `user_id` → en
@@ -73,6 +73,20 @@ Dodajanje izdelka gre prek RPC **`cekar_add_item`** (security invoker), ki v
 enem koraku upserta katalog (`use_count + 1`) in vstavi vrstico na seznam —
 ne vstavljaj v `cekar_items` mimo njega, sicer katalog ne raste.
 Realtime publikacija: `cekar_items`, `cekar_list_stores`.
+
+**Obiski trgovin** (`0015_store_visits.sql`): ista trgovina je lahko na seznamu
+večkrat (Hofer v torek in četrtek). Obisk = vrstica `cekar_list_stores` (unique
+`(list_id, store_id)` je odstranjen). `cekar_items.list_store_id` in
+`cekar_receipts.list_store_id` vežeta izdelek/račun na obisk; **na seznamu je ključ
+obisk (`visit.id`), ne `store.id`** (`CekarListDetail.visits`, znesek `spent` je na
+obisku). `store_id` ostane (katalog, predlogi, statistika). Trigger
+`cekar_fill_list_store_id` ob vstavljanju brez `list_store_id` izbere zadnji
+neopravljen obisk. `done_at` = dan obiska: nastavi ga prvi račun
+(`addReceiptAction`), ročno meni ⋯ „Obisk opravljen“ (`VisitDone.tsx`), ostale
+„Nakup opravljen“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
+(„še en obisk“ → nov obisk takoj za zadnjim te trgovine, z `default_items`).
+Hitro dodaj in „Zapiši na seznam“ dodata v zadnji neopravljen obisk (ali nov).
+V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat.
 
 `0004_store_default_items.sql`: `cekar_stores.default_items text[]` — ko
 trgovino dodaš na seznam, `addStoreToListAction` te izdelke doda sam

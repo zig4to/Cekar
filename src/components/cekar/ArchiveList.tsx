@@ -7,7 +7,7 @@ import { moveOpenItemsToNewListAction } from "@/actions/cekar";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import SpentButton from "@/components/cekar/SpentButton";
 import ReceiptButtons from "@/components/cekar/ReceiptButtons";
-import { formatEur, itemsLabel } from "@/lib/cekar/text";
+import { formatEur, itemsLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import type { CekarArchivedList, CekarStore } from "@/lib/types/database.types";
 
@@ -112,9 +112,10 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
         <div className="-mt-2 px-4 pb-2">
           <MoveOpenItems
             listId={l.id}
-            storeId={null}
+            visitId={null}
             label={`Prenesi vse neodkljukane (${openTotal}) na nov seznam`}
             groups={movable.map((s) => ({
+              key: s.visitId,
               store: s.store,
               items: s.openItems,
             }))}
@@ -125,20 +126,26 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
 
       {l.stores.length > 0 && (
         <ul className="divide-y divide-gray-100 border-t border-gray-100 bg-emerald-50/40 dark:divide-gray-800 dark:border-gray-800 dark:bg-emerald-950/10">
-          {l.stores.map(({ store, spent, openItems, receipts }) => (
-            <li key={store.id} className="py-1 pl-4 pr-2">
+          {l.stores.map(({ visitId, store, doneAt, repeat, spent, openItems, receipts }) => (
+            <li key={visitId} className="py-1 pl-4 pr-2">
               <div className="flex items-center gap-1">
                 <StoreLogo name={store.name} />
-                <span className="ml-1 min-w-0 flex-1 truncate text-sm">{store.name}</span>
+                <span className="ml-1 min-w-0 flex-1 truncate text-sm">
+                  {store.name}
+                  {/* trgovina je na nakupu večkrat: kateri obisk */}
+                  {repeat && doneAt && (
+                    <span className="text-gray-500 dark:text-gray-400"> · {visitDayLabel(doneAt)}</span>
+                  )}
+                </span>
                 <SpentButton
-                  listId={l.id}
-                  storeId={store.id}
+                  visitId={visitId}
                   storeName={store.name}
                   spent={spent}
                 />
                 <ReceiptButtons
                   householdId={l.householdId}
                   listId={l.id}
+                  visitId={visitId}
                   store={store}
                   receipts={receipts}
                   onError={setError}
@@ -149,9 +156,9 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
                 <div className="ml-7">
                   <MoveOpenItems
                     listId={l.id}
-                    storeId={store.id}
+                    visitId={visitId}
                     label={`Prenesi neodkljukane (${openItems.length}) na nov seznam`}
-                    groups={[{ store, items: openItems }]}
+                    groups={[{ key: visitId, store, items: openItems }]}
                     onError={setError}
                   />
                 </div>
@@ -165,21 +172,22 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
   );
 }
 
-// Neodkljukane (nekupljene) izdelke trgovine (storeId null = vseh trgovin)
+// Neodkljukane (nekupljene) izdelke obiska trgovine (visitId null = vseh)
 // prenese na nov seznam s trgovinami vred; potrditev na mestu, nato
 // preusmeritev na nov seznam.
 function MoveOpenItems({
   listId,
-  storeId,
+  visitId,
   label,
   groups,
   onError,
 }: {
   listId: string;
-  storeId: string | null;
+  visitId: string | null;
   label: string;
   // predogled: kaj gre na nov seznam (po trgovinah)
   groups: {
+    key: string;
     store: CekarStore;
     items: { id: string; name: string; quantity: number }[];
   }[];
@@ -194,7 +202,7 @@ function MoveOpenItems({
         type="button"
         onClick={() => setConfirming(true)}
         className={
-          storeId === null
+          visitId === null
             ? // "vse" pod datumom: poln gumb z obrobo
               "my-1 flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-100 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:border-emerald-400 hover:bg-emerald-200 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:border-emerald-700 dark:hover:bg-emerald-900"
             : "mb-1 flex items-center gap-1.5 rounded px-1.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-950"
@@ -208,8 +216,8 @@ function MoveOpenItems({
   return (
     <div className="my-1 rounded-md border border-emerald-200 bg-white p-2.5 text-xs dark:border-emerald-900 dark:bg-gray-900">
       <div className="space-y-2">
-        {groups.map(({ store, items }) => (
-          <div key={store.id}>
+        {groups.map(({ key, store, items }) => (
+          <div key={key}>
             {groups.length > 1 && (
               <p className="mb-1 flex items-center gap-1.5 font-medium text-gray-700 dark:text-gray-200">
                 <StoreLogo name={store.name} className="h-4 w-4" /> {store.name}
@@ -247,7 +255,7 @@ function MoveOpenItems({
           onClick={() =>
             startTransition(async () => {
               onError(null);
-              const res = await moveOpenItemsToNewListAction(listId, storeId);
+              const res = await moveOpenItemsToNewListAction(listId, visitId);
               if (res?.error) onError(res.error);
             })
           }

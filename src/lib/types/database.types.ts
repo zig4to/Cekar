@@ -71,6 +71,7 @@ export type CekarListStore = {
   position: number;
   spent: number | null; // zapravljeno v tej trgovini (EUR)
   spent_at: string | null; // prvi vnos zneska (trigger)
+  done_at: string | null; // obisk opravljen (račun ali ročno), 0015
   created_at: string;
 };
 
@@ -78,6 +79,8 @@ export type CekarItem = {
   id: string;
   list_id: string;
   store_id: string;
+  list_store_id: string | null; // obisk trgovine (cekar_list_stores.id), 0015
+
   product_id: string | null;
   name: string;
   note: string | null;
@@ -93,6 +96,7 @@ export type CekarReceipt = {
   household_id: string;
   list_id: string;
   store_id: string;
+  list_store_id: string | null; // obisk trgovine, 0015
   path: string; // v bucketu cekar-racuni: <household_id>/<list_id>/<uuid>.jpg
   created_by: string | null;
   created_at: string;
@@ -129,6 +133,7 @@ export type Database = {
           p_name: string;
           p_quantity?: number;
           p_category_id?: string | null;
+          p_list_store_id?: string | null;
         };
         Returns: string;
       };
@@ -150,7 +155,8 @@ export type CekarListSummary = {
   name: string;
   isTemplate: boolean;
   storeNames: string[];
-  storeIds: string[]; // za hitro dodajanje (trgovine na seznamu najprej)
+  storeIds: string[]; // za hitro dodajanje (trgovine na seznamu najprej), vsaka enkrat
+  visits: { id: string; storeId: string; doneAt: string | null }[]; // za ListPreview
   items: CekarItemBrief[]; // za hitro dodajanje (brez podvajanja predlogov)
   total: number;
   checked: number;
@@ -163,7 +169,10 @@ export type CekarArchivedList = {
   householdId: string; // za pot računa v bucketu
   archivedAt: string;
   stores: {
+    visitId: string; // cekar_list_stores.id
     store: CekarStore;
+    doneAt: string | null;
+    repeat: boolean; // trgovina je na tem nakupu večkrat → prikaži dan
     spent: number | null;
     // neodkljukani izdelki te trgovine (niso bili kupljeni)
     openItems: { id: string; name: string; quantity: number }[];
@@ -176,19 +185,27 @@ export type CekarArchivedList = {
 // Kar hitro dodajanje potrebuje o izdelkih, ki so že na seznamu.
 export type CekarItemBrief = Pick<
   CekarItem,
-  "id" | "store_id" | "product_id" | "name" | "checked" | "quantity"
+  "id" | "store_id" | "list_store_id" | "product_id" | "name" | "checked" | "quantity"
 >;
+
+// Obisk trgovine na seznamu (ista trgovina je lahko na seznamu večkrat).
+export type CekarVisit = {
+  id: string; // cekar_list_stores.id
+  store: CekarStore;
+  spent: number | null;
+  doneAt: string | null;
+};
 
 // Vse, kar potrebuje pogled enega seznama.
 export type CekarListDetail = {
   list: CekarList;
-  stores: CekarStore[]; // trgovine na seznamu, v vrstnem redu seznama
+  stores: CekarStore[]; // trgovine na seznamu (vsaka enkrat), v vrstnem redu seznama
+  visits: CekarVisit[]; // obiski v vrstnem redu seznama
   items: CekarItem[];
   allStores: CekarStore[]; // vse trgovine gospodinjstva (za "Dodaj trgovino")
   products: CekarProduct[]; // katalog za predloge (vse trgovine)
   categories: CekarCategory[]; // v vrstnem redu (= vrstni red skupin)
   receipts: CekarReceipt[]; // slike računov tega seznama (najnovejši zadnji)
-  spent: Record<string, number>; // store_id → zapravljeno (samo vnesene)
 };
 
 // Statistika: zapravljeno po mesecih (mesec = "2026-11", čas Europe/Ljubljana).

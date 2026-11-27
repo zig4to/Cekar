@@ -140,12 +140,13 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
         .order("created_at", { ascending: false }),
       supabase
         .from("cekar_list_stores")
-        .select("list_id, store_id, position")
-        .order("position"),
+        .select("id, list_id, store_id, position, done_at")
+        .order("position")
+        .order("created_at"),
       // vrstni red kot v ListView — loading.tsx iz tega riše takojšnji pogled
       supabase
         .from("cekar_items")
-        .select("id, list_id, store_id, product_id, name, checked, quantity")
+        .select("id, list_id, store_id, list_store_id, product_id, name, checked, quantity")
         .order("position")
         .order("created_at"),
       getStores(supabase),
@@ -155,18 +156,21 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
 
   return lists.map((l) => {
     const own = (items ?? []).filter((i) => i.list_id === l.id);
-    const storeIds = (listStores ?? [])
-      .filter((ls) => ls.list_id === l.id && storeName.has(ls.store_id))
-      .map((ls) => ls.store_id);
+    const visits = (listStores ?? []).filter(
+      (ls) => ls.list_id === l.id && storeName.has(ls.store_id)
+    );
+    const storeIds = [...new Set(visits.map((ls) => ls.store_id))];
     return {
       id: l.id,
       name: l.name,
       isTemplate: l.is_template,
       storeNames: storeIds.map((id) => storeName.get(id) ?? ""),
       storeIds,
-      items: own.map(({ id, store_id, product_id, name, checked, quantity }) => ({
+      visits: visits.map((v) => ({ id: v.id, storeId: v.store_id, doneAt: v.done_at })),
+      items: own.map(({ id, store_id, list_store_id, product_id, name, checked, quantity }) => ({
         id,
         store_id,
+        list_store_id,
         product_id,
         name,
         checked,
@@ -217,23 +221,23 @@ export async function getListDetail(
   if (!list) return null;
 
   const byId = new Map(allStores.map((s) => [s.id, s]));
-  const stores = (listStores ?? [])
-    .map((ls) => byId.get(ls.store_id))
-    .filter((s) => s !== undefined);
+  const visits = (listStores ?? []).flatMap((ls) => {
+    const store = byId.get(ls.store_id);
+    return store
+      ? [{ id: ls.id, store, spent: ls.spent === null ? null : Number(ls.spent), doneAt: ls.done_at }]
+      : [];
+  });
+  const stores = [...new Map(visits.map((v) => [v.store.id, v.store])).values()];
 
   return {
     list,
     stores,
+    visits,
     items: items ?? [],
     allStores,
     products,
     categories,
     receipts: receipts ?? [],
-    spent: Object.fromEntries(
-      (listStores ?? [])
-        .filter((ls) => ls.spent !== null)
-        .map((ls) => [ls.store_id, Number(ls.spent)])
-    ),
   };
 }
 
@@ -250,12 +254,13 @@ export async function getArchivedLists(supabase: Supa): Promise<CekarArchivedLis
   const [{ data: listStores }, { data: items }, { data: receipts }, stores] = await Promise.all([
     supabase
       .from("cekar_list_stores")
-      .select("list_id, store_id, spent, position")
+      .select("id, list_id, store_id, spent, position, done_at")
       .in("list_id", ids)
-      .order("position"),
+      .order("position")
+      .order("created_at"),
     supabase
       .from("cekar_items")
-      .select("id, list_id, store_id, checked, name, quantity")
+      .select("id, list_id, store_id, list_store_id, checked, name, quantity")
       .in("list_id", ids)
       .order("position")
       .order("created_at"),
@@ -270,14 +275,15 @@ export async function getArchivedLists(supabase: Supa): Promise<CekarArchivedLis
       if (!store) return [];
       return [
         {
+          visitId: ls.id,
           store,
+          doneAt: ls.done_at,
+          repeat: own.filter((o) => o.store_id === ls.store_id).length > 1,
           spent: ls.spent === null ? null : Number(ls.spent),
           openItems: (items ?? [])
-            .filter((i) => i.list_id === l.id && i.store_id === ls.store_id && !i.checked)
+            .filter((i) => i.list_store_id === ls.id && !i.checked)
             .map(({ id, name, quantity }) => ({ id, name, quantity })),
-          receipts: (receipts ?? []).filter(
-            (r) => r.list_id === l.id && r.store_id === ls.store_id
-          ),
+          receipts: (receipts ?? []).filter((r) => r.list_store_id === ls.id),
         },
       ];
     });

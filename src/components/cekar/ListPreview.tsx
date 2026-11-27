@@ -6,6 +6,7 @@ import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons
 import { readShowCategories } from "@/lib/cekar/collapsed";
 import StoreLogo, { storeColor } from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
+import { VisitBadge } from "@/components/cekar/VisitDone";
 import {
   cachedCatalog,
   cachedList,
@@ -62,15 +63,21 @@ export default function ListPreview() {
         </div>
       )}
 
-      {summary.storeIds.map((storeId) => {
-        const items = summary.items.filter((i) => i.store_id === storeId);
+      {summary.visits.map((visit) => {
+        const storeId = visit.storeId;
+        const items = summary.items.filter((i) => i.list_store_id === visit.id);
+        const visitInfo = {
+          id: visit.id,
+          doneAt: visit.doneAt,
+          repeat: summary.visits.filter((v) => v.storeId === storeId).length > 1,
+        };
         if (isCachedSingleStore(storeId)) {
           // enako kot SingleItemStore: ena vrstica z izdelkom
           const item = items.find((i) => !i.checked) ?? items[0];
           const storeName = cachedStoreName(storeId);
           return (
             <section
-              key={storeId}
+              key={visit.id}
               className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-4 sm:py-2.5 dark:border-gray-800 dark:bg-gray-900"
             >
               {!summary.isTemplate && item && (
@@ -95,6 +102,7 @@ export default function ListPreview() {
                 {item?.name ?? storeName}
               </span>
               {item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
+              {!summary.isTemplate && <VisitBadge visit={visitInfo} />}
             </section>
           );
         }
@@ -117,7 +125,7 @@ export default function ListPreview() {
         ];
         return (
           <section
-            key={storeId}
+            key={visit.id}
             className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
           >
             <header
@@ -125,9 +133,11 @@ export default function ListPreview() {
             >
               <IconChevronDown className="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" />
               <StoreLogo name={cachedStoreName(storeId)} className="h-7 w-7 sm:h-5 sm:w-5" />
-              <h2 className="min-w-0 flex-1 truncate text-lg font-semibold sm:text-base">
+              <h2 className="min-w-0 truncate text-lg font-semibold sm:text-base">
                 {cachedStoreName(storeId)}
               </h2>
+              {!summary.isTemplate && <VisitBadge visit={visitInfo} />}
+              <span className="flex-1" />
             </header>
               <>
                 {/* kot AddItemInput v StoreSection: vnos na vrhu */}

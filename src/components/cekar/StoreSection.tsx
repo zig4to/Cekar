@@ -19,6 +19,7 @@ import AddItemInput from "@/components/cekar/AddItemInput";
 import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
+import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { MAX_QUANTITY } from "@/lib/cekar/text";
 import { setShowCategories } from "@/lib/cekar/collapsed";
@@ -39,6 +40,7 @@ const isTemp = (item: CekarItem) => item.id.startsWith("temp-");
 export default function StoreSection({
   listId,
   store,
+  visit,
   items,
   products,
   onToggle,
@@ -57,6 +59,7 @@ export default function StoreSection({
 }: {
   listId: string;
   store: CekarStore;
+  visit: VisitInfo;
   items: CekarItem[];
   products: CekarProduct[];
   onToggle: (item: CekarItem) => void;
@@ -126,13 +129,14 @@ export default function StoreSection({
             )}
           />
           <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold sm:text-base">{store.name}</h2>
+          <h2 className="min-w-0 truncate text-lg font-semibold sm:text-base">{store.name}</h2>
+          {!template && <VisitBadge visit={visit} />}
+          <span className="flex-1" />
         </button>
         {/* znesek in račun ob nakupu — stalni seznam ju nima */}
         {!template && (
           <SpentButton
-            listId={listId}
-            storeId={store.id}
+            visitId={visit.id}
             storeName={store.name}
             spent={spent}
             onSaved={onSpentSaved}
@@ -154,6 +158,7 @@ export default function StoreSection({
               >
                 <IconList /> Uredi izdelke trgovine
               </MenuItem>
+              {!template && <VisitDoneMenuItem visit={visit} close={close} />}
               <RemoveStoreItems
                 itemCount={items.length}
                 onRemove={() => {

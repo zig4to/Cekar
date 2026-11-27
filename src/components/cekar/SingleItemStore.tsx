@@ -8,6 +8,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { IconCheck, IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
+import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
 import { MAX_QUANTITY, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
@@ -21,6 +22,7 @@ import type { CekarItem, CekarStore } from "@/lib/types/database.types";
 export default function SingleItemStore({
   listId,
   store,
+  visit,
   item,
   template = false,
   onToggle,
@@ -30,6 +32,7 @@ export default function SingleItemStore({
 }: {
   listId: string;
   store: CekarStore;
+  visit: VisitInfo;
   item: CekarItem | undefined;
   template?: boolean; // stalni seznam: brez odkljukanja
   onToggle: (item: CekarItem) => void;
@@ -79,6 +82,7 @@ export default function SingleItemStore({
           {name}
         </span>
         {item && <QuantityBadge quantity={item.quantity} checked={checked} />}
+        {!template && <VisitBadge visit={visit} />}
         {!template && item && price !== null && (
           <span
             title={`${item.quantity} × ${formatEur(price)}`}
@@ -140,6 +144,7 @@ export default function SingleItemStore({
               <IconEuro />
               {price === null ? `Nastavi ceno: ${name}` : `Cena: ${formatEur(price)} / kos`}
             </MenuItem>
+            {!template && <VisitDoneMenuItem visit={visit} close={close} />}
             <MenuItem
               danger
               onClick={() => {

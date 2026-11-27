@@ -154,9 +154,19 @@ export async function archiveListAction(listId: string): Promise<CekarResult> {
     .eq("id", listId)
     .eq("is_template", false);
   if (error) return fail(undefined, "Premik v arhiv ni uspel.");
+  await finishVisits(c.supabase, listId);
   await fillUnitPriceSpent(c.supabase, listId);
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+// Ob zaključku nakupa dobijo dan še obiski, ki ga nimajo (brez računa).
+async function finishVisits(supabase: Supa, listId: string) {
+  await supabase
+    .from("cekar_list_stores")
+    .update({ done_at: new Date().toISOString() })
+    .eq("list_id", listId)
+    .is("done_at", null);
 }
 
 // Ob zaključku nakupa: trgovine z eno ceno za kos (Mlekarica, Domača Jajca),
@@ -166,10 +176,10 @@ async function fillUnitPriceSpent(supabase: Supa, listId: string) {
   const [{ data: links }, { data: items }] = await Promise.all([
     supabase
       .from("cekar_list_stores")
-      .select("store_id, spent, cekar_stores(single_item, unit_price)")
+      .select("id, spent, cekar_stores(single_item, unit_price)")
       .eq("list_id", listId)
       .is("spent", null),
-    supabase.from("cekar_items").select("store_id, quantity").eq("list_id", listId),
+    supabase.from("cekar_items").select("list_store_id, quantity").eq("list_id", listId),
   ]);
   for (const link of links ?? []) {
     const store = link.cekar_stores as unknown as
@@ -177,29 +187,28 @@ async function fillUnitPriceSpent(supabase: Supa, listId: string) {
       | null;
     if (!store?.single_item || store.unit_price === null) continue;
     const qty = (items ?? [])
-      .filter((i) => i.store_id === link.store_id)
+      .filter((i) => i.list_store_id === link.id)
       .reduce((a, b) => a + b.quantity, 0);
     if (qty === 0) continue;
     await supabase
       .from("cekar_list_stores")
       .update({ spent: Math.round(qty * Number(store.unit_price) * 100) / 100 })
-      .eq("list_id", listId)
-      .eq("store_id", link.store_id);
+      .eq("id", link.id);
   }
 }
 
 // Arhiv: neodkljukane (nekupljene) izdelke prenese na nov seznam skupaj s
 // trgovinami (brez default_items) — z arhiviranega seznama jih odstrani, da
-// jih ni mogoče prenesti dvakrat. storeId null = vse trgovine (v vrstnem redu
+// jih ni mogoče prenesti dvakrat. visitId null = vsi obiski (v vrstnem redu
 // seznama), razen trgovin s ceno za kos (te štejejo izdelek kot kupljen).
-// Preusmeri na nov seznam.
+// Nov seznam dobi vsako trgovino enkrat. Preusmeri na nov seznam.
 export async function moveOpenItemsToNewListAction(
   listId: string,
-  storeId: string | null
+  visitId: string | null
 ): Promise<CekarResult> {
   const c = await ctx();
   if (c.error !== undefined) return { error: c.error };
-  const res = await moveOpenItems(c, listId, storeId);
+  const res = await moveOpenItems(c, listId, visitId);
   if ("error" in res) return { error: res.error };
   if (!res.newListId) return { error: "Neodkljukanih izdelkov ni več." };
   revalidatePath("/", "layout");
@@ -217,6 +226,7 @@ export async function finishListAction(listId: string): Promise<CekarResult> {
     .eq("id", listId)
     .eq("is_template", false);
   if (error) return fail(undefined, "Premik v arhiv ni uspel.");
+  await finishVisits(c.supabase, listId);
   await fillUnitPriceSpent(c.supabase, listId);
   const res = await moveOpenItems(c, listId, null);
   revalidatePath("/", "layout");
@@ -227,36 +237,42 @@ export async function finishListAction(listId: string): Promise<CekarResult> {
 async function moveOpenItems(
   c: { supabase: Supa; userId: string; householdId: string },
   listId: string,
-  storeId: string | null
+  visitId: string | null
 ): Promise<{ newListId: string | null } | { error: string }> {
   let itemsQuery = c.supabase
     .from("cekar_items")
-    .select("id, store_id, name, quantity")
+    .select("id, store_id, list_store_id, name, quantity")
     .eq("list_id", listId)
     .eq("checked", false)
     .order("position")
     .order("created_at");
-  if (storeId) itemsQuery = itemsQuery.eq("store_id", storeId);
+  if (visitId) itemsQuery = itemsQuery.eq("list_store_id", visitId);
   const [{ data: items }, { data: links }] = await Promise.all([
     itemsQuery,
     c.supabase
       .from("cekar_list_stores")
-      .select("store_id, cekar_stores(single_item, unit_price)")
+      .select("id, store_id, cekar_stores(single_item, unit_price)")
       .eq("list_id", listId)
-      .order("position"),
+      .order("position")
+      .order("created_at"),
   ]);
-  const storeIds = (links ?? [])
+  const visitIds = (links ?? [])
     .filter((l) => {
-      if (storeId) return l.store_id === storeId;
+      if (visitId) return l.id === visitId;
       const s = l.cekar_stores as unknown as
         | { single_item: boolean; unit_price: number | string | null }
         | null;
       return !(s?.single_item && s.unit_price !== null);
     })
-    .map((l) => l.store_id)
-    .filter((id) => (items ?? []).some((i) => i.store_id === id));
-  const open = (items ?? []).filter((i) => storeIds.includes(i.store_id));
+    .map((l) => l.id);
+  const open = (items ?? []).filter(
+    (i) => i.list_store_id !== null && visitIds.includes(i.list_store_id)
+  );
   if (!open.length) return { newListId: null };
+  // vsaka trgovina enkrat, v vrstnem redu prvega obiska
+  const storeIds = [
+    ...new Set((links ?? []).filter((l) => visitIds.includes(l.id)).map((l) => l.store_id)),
+  ].filter((id) => open.some((i) => i.store_id === id));
 
   const name = await getNewListName(c.supabase);
   const { data: list, error } = await c.supabase
@@ -357,24 +373,31 @@ export async function copyTemplateAction(
   }
 
   const [{ data: linked }, { data: open }] = await Promise.all([
-    c.supabase.from("cekar_list_stores").select("store_id, position").eq("list_id", listId),
+    c.supabase
+      .from("cekar_list_stores")
+      .select("id, store_id, done_at")
+      .eq("list_id", listId)
+      .order("position")
+      .order("created_at"),
     c.supabase
       .from("cekar_items")
       .select("store_id, name")
       .eq("list_id", listId)
       .eq("checked", false),
   ]);
-  const storeIds = new Set((linked ?? []).map((l) => l.store_id));
-  let position = Math.max(0, ...(linked ?? []).map((l) => l.position));
+  // izdelki gredo v zadnji neopravljen obisk trgovine (ali v nov obisk)
+  const openVisit = new Map<string, string>();
+  for (const l of linked ?? []) if (!l.done_at) openVisit.set(l.store_id, l.id);
   const onList = new Set((open ?? []).map((i) => `${i.store_id}:${i.name.toLowerCase()}`));
 
   for (const item of picked) {
     if (onList.has(`${item.store_id}:${item.name.toLowerCase()}`)) continue;
-    if (!storeIds.has(item.store_id)) {
-      await c.supabase
-        .from("cekar_list_stores")
-        .insert({ list_id: listId, store_id: item.store_id, position: ++position });
-      storeIds.add(item.store_id);
+    let visitId = openVisit.get(item.store_id);
+    if (!visitId) {
+      const res = await addVisit(c.supabase, listId, item.store_id, undefined, false);
+      if ("error" in res) return { error: res.error };
+      visitId = res.visitId;
+      openVisit.set(item.store_id, visitId);
     }
     // izdelek je v katalogu že s stalnega seznama — kategorija ostane njegova
     await c.supabase.rpc("cekar_add_item", {
@@ -382,99 +405,137 @@ export async function copyTemplateAction(
       p_store_id: item.store_id,
       p_name: item.name,
       p_quantity: item.quantity,
+      p_list_store_id: visitId,
     });
   }
   revalidatePath("/", "layout");
   redirect(`/seznam/${listId}`);
 }
 
-// Doda trgovino na seznam in nanj privzete izdelke trgovine (default_items,
-// npr. Mlekarica → Domače mleko). skipItem: izdelek, ki ga addItemAction
-// doda takoj zatem — da ne pride dvakrat.
+// Doda obisk trgovine na seznam in nanj privzete izdelke trgovine
+// (default_items, npr. Mlekarica → Domače mleko). Če je trgovina na seznamu
+// že, je to nov obisk takoj za njenim zadnjim.
 export async function addStoreToListAction(
-  listId: string,
-  storeId: string,
-  skipItem?: string
-): Promise<CekarResult> {
-  const c = await ctx();
-  if (c.error !== undefined) return { error: c.error };
-  const { data: last } = await c.supabase
-    .from("cekar_list_stores")
-    .select("position")
-    .eq("list_id", listId)
-    .order("position", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const { error } = await c.supabase.from("cekar_list_stores").insert({
-    list_id: listId,
-    store_id: storeId,
-    position: (last?.position ?? 0) + 1,
-  });
-  if (error) return fail(undefined, "Trgovine ni bilo mogoče dodati.");
-
-  const { data: store } = await c.supabase
-    .from("cekar_stores")
-    .select("default_items")
-    .eq("id", storeId)
-    .maybeSingle();
-  const skip = skipItem?.trim().toLowerCase();
-  for (const name of store?.default_items ?? []) {
-    if (name.trim().toLowerCase() === skip) continue;
-    await c.supabase.rpc("cekar_add_item", {
-      p_list_id: listId,
-      p_store_id: storeId,
-      p_name: name,
-      p_category_id: await guessCategoryFor(c.supabase, name),
-    });
-  }
-  return done();
-}
-
-export async function removeStoreFromListAction(
   listId: string,
   storeId: string
 ): Promise<CekarResult> {
   const c = await ctx();
   if (c.error !== undefined) return { error: c.error };
-  // Izdelki te trgovine na tem seznamu gredo z njo (katalog ostane).
-  await c.supabase
-    .from("cekar_items")
-    .delete()
+  const res = await addVisit(c.supabase, listId, storeId);
+  if ("error" in res) return { error: res.error };
+  return done();
+}
+
+// skipItem: izdelek, ki ga addItemAction doda takoj zatem — da ne pride dvakrat.
+// withDefaults false: brez default_items (prepis s stalnega seznama).
+async function addVisit(
+  supabase: Supa,
+  listId: string,
+  storeId: string,
+  skipItem?: string,
+  withDefaults = true
+): Promise<{ visitId: string } | { error: string }> {
+  const { data: links } = await supabase
+    .from("cekar_list_stores")
+    .select("id, store_id, position")
     .eq("list_id", listId)
-    .eq("store_id", storeId);
+    .order("position")
+    .order("created_at");
+  const all = links ?? [];
+  const same = all.filter((l) => l.store_id === storeId);
+  let position = Math.max(0, ...all.map((l) => l.position)) + 1;
+  if (same.length) {
+    // za zadnjim obiskom iste trgovine; trgovine za njim se pomaknejo
+    position = same[same.length - 1].position + 1;
+    for (const l of all.filter((l) => l.position >= position)) {
+      await supabase
+        .from("cekar_list_stores")
+        .update({ position: l.position + 1 })
+        .eq("id", l.id);
+    }
+  }
+  const { data: visit, error } = await supabase
+    .from("cekar_list_stores")
+    .insert({ list_id: listId, store_id: storeId, position })
+    .select("id")
+    .single();
+  if (error || !visit) return { error: "Trgovine ni bilo mogoče dodati." };
+
+  const { data: store } = await supabase
+    .from("cekar_stores")
+    .select("default_items")
+    .eq("id", storeId)
+    .maybeSingle();
+  const skip = skipItem?.trim().toLowerCase();
+  for (const name of withDefaults ? (store?.default_items ?? []) : []) {
+    if (name.trim().toLowerCase() === skip) continue;
+    await supabase.rpc("cekar_add_item", {
+      p_list_id: listId,
+      p_store_id: storeId,
+      p_name: name,
+      p_category_id: await guessCategoryFor(supabase, name),
+      p_list_store_id: visit.id,
+    });
+  }
+  return { visitId: visit.id };
+}
+
+// Odstrani obisk trgovine s seznama; njegovi izdelki in računi gredo z njim
+// (cascade po list_store_id; katalog ostane).
+export async function removeStoreFromListAction(visitId: string): Promise<CekarResult> {
+  const c = await ctx();
+  if (c.error !== undefined) return { error: c.error };
+  const { error } = await c.supabase.from("cekar_list_stores").delete().eq("id", visitId);
+  if (error) return fail(undefined, "Odstranitev ni uspela.");
+  return done();
+}
+
+// Obisk opravljen (dobi današnji dan) ali vrnjen med odprte.
+export async function setVisitDoneAction(
+  visitId: string,
+  isDone: boolean
+): Promise<CekarResult> {
+  const c = await ctx();
+  if (c.error !== undefined) return { error: c.error };
   const { error } = await c.supabase
     .from("cekar_list_stores")
-    .delete()
-    .eq("list_id", listId)
-    .eq("store_id", storeId);
-  if (error) return fail(undefined, "Odstranitev ni uspela.");
+    .update({ done_at: isDone ? new Date().toISOString() : null })
+    .eq("id", visitId);
+  if (error) return fail(undefined, "Shranjevanje ni uspelo.");
   return done();
 }
 
 // ===== Izdelki na seznamu =====
 
+// visitId: obisk, v katerega gre izdelek. Brez njega (Hitro dodaj) gre v
+// zadnji neopravljen obisk trgovine; če ga ni, se doda nov obisk.
 export async function addItemAction(
   listId: string,
   storeId: string,
   name: string,
-  quantity = 1
+  quantity = 1,
+  visitId?: string
 ): Promise<CekarResult> {
   if (!name.trim()) return { error: "Izdelek ne sme biti prazen." };
   const c = await ctx();
   if (c.error !== undefined) return { error: c.error };
-  // Hitro dodajanje lahko izbere trgovino, ki še ni na seznamu — dodamo jo.
-  const [{ data: link }, categoryId] = await Promise.all([
-    c.supabase
-      .from("cekar_list_stores")
-      .select("id")
-      .eq("list_id", listId)
-      .eq("store_id", storeId)
-      .maybeSingle(),
+  const [links, categoryId] = await Promise.all([
+    visitId
+      ? []
+      : c.supabase
+          .from("cekar_list_stores")
+          .select("id, done_at")
+          .eq("list_id", listId)
+          .eq("store_id", storeId)
+          .order("position", { ascending: false })
+          .then(({ data }) => data ?? []),
     guessCategoryFor(c.supabase, name),
   ]);
-  if (!link) {
-    const res = await addStoreToListAction(listId, storeId, name);
-    if (res.error) return res;
+  let target = visitId ?? links.find((l) => !l.done_at)?.id;
+  if (!target) {
+    const res = await addVisit(c.supabase, listId, storeId, name);
+    if ("error" in res) return { error: res.error };
+    target = res.visitId;
   }
   const { error } = await c.supabase.rpc("cekar_add_item", {
     p_list_id: listId,
@@ -482,6 +543,7 @@ export async function addItemAction(
     p_name: name,
     p_quantity: quantity,
     p_category_id: categoryId,
+    p_list_store_id: target,
   });
   if (error) return fail(undefined, "Izdelka ni bilo mogoče dodati.");
   return done();
@@ -497,21 +559,21 @@ export async function toggleItemAction(
     .from("cekar_items")
     .update({ checked, checked_at: checked ? new Date().toISOString() : null })
     .eq("id", itemId)
-    .select("list_id, store_id, quantity")
+    .select("list_store_id, store_id, quantity")
     .maybeSingle();
   if (error) return fail(undefined, "Shranjevanje ni uspelo.");
-  if (item) {
-    const res = await syncUnitPriceSpent(c.supabase, item.list_id, item.store_id, checked ? item.quantity : null);
+  if (item?.list_store_id) {
+    const res = await syncUnitPriceSpent(c.supabase, item.list_store_id, item.store_id, checked ? item.quantity : null);
     if (res.error) return res;
   }
   return done();
 }
 
 // Trgovina z enim izdelkom in nastavljeno ceno: zapravljeno = količina × cena
-// (quantity null = ni kupljeno → znesek pobriši). Drugih trgovin ne tika.
+// (quantity null = ni kupljeno → znesek pobriši) za ta obisk. Drugih ne tika.
 async function syncUnitPriceSpent(
   supabase: Supa,
-  listId: string,
+  visitId: string,
   storeId: string,
   quantity: number | null
 ): Promise<CekarResult> {
@@ -526,13 +588,12 @@ async function syncUnitPriceSpent(
   const { error } = await supabase
     .from("cekar_list_stores")
     .update({ spent })
-    .eq("list_id", listId)
-    .eq("store_id", storeId);
+    .eq("id", visitId);
   return error ? fail(undefined, "Zneska ni bilo mogoče shraniti.") : {};
 }
 
-// Cena za kos (Mlekarica, Domača Jajca). Če je izdelek na tem seznamu že
-// kupljen, se znesek takoj preračuna; drugi (pretekli) seznami ostanejo.
+// Cena za kos (Mlekarica, Domača Jajca). Obiski te trgovine na tem seznamu z
+// že kupljenim izdelkom se takoj preračunajo; drugi (pretekli) seznami ostanejo.
 export async function setStoreUnitPriceAction(
   listId: string,
   storeId: string,
@@ -550,21 +611,21 @@ export async function setStoreUnitPriceAction(
   if (error) return fail(undefined, "Cene ni bilo mogoče shraniti.");
   const { data: bought } = await c.supabase
     .from("cekar_items")
-    .select("quantity")
+    .select("list_store_id, quantity")
     .eq("list_id", listId)
     .eq("store_id", storeId)
     .eq("checked", true);
-  if (bought && bought.length > 0) {
-    const qty = bought.reduce((a, b) => a + b.quantity, 0);
+  const perVisit = new Map<string, number>();
+  for (const b of bought ?? []) {
+    if (!b.list_store_id) continue;
+    perVisit.set(b.list_store_id, (perVisit.get(b.list_store_id) ?? 0) + b.quantity);
+  }
+  for (const [visitId, qty] of perVisit) {
     if (price === null) {
       // brez cene zneska ne računamo več — pobrišemo izračunanega
-      await c.supabase
-        .from("cekar_list_stores")
-        .update({ spent: null })
-        .eq("list_id", listId)
-        .eq("store_id", storeId);
+      await c.supabase.from("cekar_list_stores").update({ spent: null }).eq("id", visitId);
     } else {
-      const res = await syncUnitPriceSpent(c.supabase, listId, storeId, qty);
+      const res = await syncUnitPriceSpent(c.supabase, visitId, storeId, qty);
       if (res.error) return res;
     }
   }
@@ -944,10 +1005,12 @@ export async function reorderCategoriesAction(
 // ===== Računi (slike) =====
 
 // Slika je že naložena (iz brskalnika, src/lib/cekar/receipts.ts) — tu jo
-// samo povežemo s seznamom in trgovino.
+// samo povežemo z obiskom trgovine. Račun = obisk opravljen: obisk brez dneva
+// dobi današnjega.
 export async function addReceiptAction(
   listId: string,
   storeId: string,
+  visitId: string,
   path: string
 ): Promise<CekarResult> {
   const c = await ctx();
@@ -956,12 +1019,18 @@ export async function addReceiptAction(
     household_id: c.householdId,
     list_id: listId,
     store_id: storeId,
+    list_store_id: visitId,
     path,
   });
   if (error) {
     await c.supabase.storage.from(RECEIPT_BUCKET).remove([path]);
     return fail(undefined, "Računa ni bilo mogoče shraniti.");
   }
+  await c.supabase
+    .from("cekar_list_stores")
+    .update({ done_at: new Date().toISOString() })
+    .eq("id", visitId)
+    .is("done_at", null);
   return done();
 }
 
@@ -981,10 +1050,9 @@ export async function deleteReceiptAction(receiptId: string): Promise<CekarResul
 
 // ===== Zapravljeno =====
 
-// Znesek za trgovino na seznamu; null pobriše vnos.
+// Znesek za obisk trgovine; null pobriše vnos.
 export async function setStoreSpentAction(
-  listId: string,
-  storeId: string,
+  visitId: string,
   amount: number | null
 ): Promise<CekarResult> {
   if (amount !== null && !(amount >= 0 && amount < 100_000_000)) {
@@ -995,8 +1063,7 @@ export async function setStoreSpentAction(
   const { error } = await c.supabase
     .from("cekar_list_stores")
     .update({ spent: amount === null ? null : Math.round(amount * 100) / 100 })
-    .eq("list_id", listId)
-    .eq("store_id", storeId);
+    .eq("id", visitId);
   if (error) return fail(undefined, "Shranjevanje ni uspelo.");
   return done();
 }

@@ -78,7 +78,7 @@ export default function ListView({
   shoppingLists: { id: string; name: string }[]; // cilji za "Zapiši na seznam"
   newListName: string; // predlog imena novega seznama ("Trgovina November #3")
 }) {
-  const { list, stores, allStores, categories } = detail;
+  const { list, stores, visits, allStores, categories } = detail;
   const router = useRouter();
   const [items, applyOptimistic] = useOptimistic(detail.items, applyOp);
   // Katalog z optimistično spremembo kategorije: izdelek se takoj premakne v
@@ -96,7 +96,11 @@ export default function ListView({
   const [finishing, startFinishing] = useTransition();
   const isTemplate = list.is_template;
   const archived = list.archived_at !== null;
-  const spentTotal = Object.values(detail.spent).reduce((a, b) => a + b, 0);
+  const spentTotal = visits.reduce((a, v) => a + (v.spent ?? 0), 0);
+  // trgovine, ki so na seznamu večkrat — njihovi obiski v glavi pokažejo dan
+  const repeated = new Set(
+    visits.filter((v, i) => visits.findIndex((w) => w.store.id === v.store.id) !== i).map((v) => v.store.id)
+  );
   const tempSeq = useRef(0);
 
   // Živo osveževanje: ob katerikoli spremembi izdelkov/trgovin na seznamih
@@ -128,9 +132,11 @@ export default function ListView({
         isTemplate: list.is_template,
         storeNames: stores.map((s) => s.name),
         storeIds: stores.map((s) => s.id),
-        items: detail.items.map(({ id, store_id, product_id, name, checked, quantity }) => ({
+        visits: visits.map((v) => ({ id: v.id, storeId: v.store.id, doneAt: v.doneAt })),
+        items: detail.items.map(({ id, store_id, list_store_id, product_id, name, checked, quantity }) => ({
           id,
           store_id,
+          list_store_id,
           product_id,
           name,
           checked,
@@ -143,7 +149,7 @@ export default function ListView({
       detail.products,
       categories
     );
-  }, [archived, list.id, list.name, list.is_template, stores, allStores, detail.items, detail.products, categories]);
+  }, [archived, list.id, list.name, list.is_template, stores, visits, allStores, detail.items, detail.products, categories]);
 
   const run = (op: OptimisticOp, action: () => Promise<{ error?: string }>) => {
     setError(null);
@@ -159,8 +165,12 @@ export default function ListView({
       toggleItemAction(item.id, !item.checked)
     );
 
-  const onAdd = (storeId: string, name: string, quantity = 1) => {
+  // visitId: obisk, v katerega gre izdelek; brez njega (Hitro dodaj) zadnji
+  // neopravljen obisk trgovine — enako izbere strežnik (addItemAction).
+  const onAdd = (storeId: string, name: string, quantity = 1, visitId?: string) => {
     const now = new Date().toISOString();
+    const target =
+      visitId ?? [...visits].reverse().find((v) => v.store.id === storeId && !v.doneAt)?.id ?? null;
     run(
       {
         type: "add",
@@ -168,6 +178,7 @@ export default function ListView({
           id: `temp-${++tempSeq.current}`,
           list_id: list.id,
           store_id: storeId,
+          list_store_id: target,
           product_id: null,
           name,
           note: null,
@@ -178,7 +189,7 @@ export default function ListView({
           created_at: now,
         },
       },
-      () => addItemAction(list.id, storeId, name, quantity)
+      () => addItemAction(list.id, storeId, name, quantity, visitId)
     );
   };
 
@@ -209,10 +220,10 @@ export default function ListView({
   const onDelete = (item: CekarItem) =>
     run({ type: "delete", id: item.id }, () => deleteItemAction(item.id));
 
-  const onRemoveStore = (storeId: string) => {
+  const onRemoveStore = (visitId: string) => {
     setError(null);
     startTransition(async () => {
-      const res = await removeStoreFromListAction(list.id, storeId);
+      const res = await removeStoreFromListAction(visitId);
       if (res.error) setError(res.error);
     });
   };
@@ -241,20 +252,19 @@ export default function ListView({
   };
   // Vpisan zadnji manjkajoči znesek (trgovine z izdelki, ki znesek sploh imajo)
   // → vprašaj, ali zaključimo nakup.
-  const onSpentSaved = (storeId: string, amount: number | null) => {
-    if (amount === null || archived || isTemplate || detail.spent[storeId] !== undefined) return;
-    const spentNow = { ...detail.spent, [storeId]: amount };
-    const required = stores.filter(
-      (s) => !s.single_item && items.some((i) => i.store_id === s.id)
+  const onSpentSaved = (visitId: string, amount: number | null) => {
+    const visit = visits.find((v) => v.id === visitId);
+    if (amount === null || archived || isTemplate || !visit || visit.spent !== null) return;
+    const required = visits.filter(
+      (v) => !v.store.single_item && items.some((i) => i.list_store_id === v.id)
     );
-    if (required.length && required.every((s) => spentNow[s.id] !== undefined)) {
+    if (required.length && required.every((v) => v.id === visitId || v.spent !== null)) {
       setFinishStep("ask");
     }
   };
 
   const total = items.length;
   const checked = items.filter((i) => i.checked).length;
-  const availableStores = allStores.filter((s) => !stores.some((ls) => ls.id === s.id));
 
   return (
     // pb-24: zadnja trgovina ne sme ostati pod plavajočim gumbom
@@ -350,47 +360,56 @@ export default function ListView({
         </p>
       )}
 
-      {stores.map((store) => {
-        const own = items.filter((i) => i.store_id === store.id);
+      {visits.map((visit) => {
+        const { store } = visit;
+        const own = items.filter((i) => i.list_store_id === visit.id);
+        const visitInfo = {
+          id: visit.id,
+          doneAt: visit.doneAt,
+          repeat: repeated.has(store.id),
+        };
         if (store.single_item) {
           return (
             <SingleItemStore
               listId={list.id}
-              key={store.id}
+              key={visit.id}
               store={store}
+              visit={visitInfo}
               item={own.find((i) => !i.checked) ?? own[0]}
               template={isTemplate}
               onToggle={onToggle}
               onQuantity={onQuantity}
-              onAdd={(name) => onAdd(store.id, name)}
-              onRemoveStore={() => onRemoveStore(store.id)}
+              onAdd={(name) => onAdd(store.id, name, 1, visit.id)}
+              onRemoveStore={() => onRemoveStore(visit.id)}
             />
           );
         }
         return (
         <StoreSection
-          key={store.id}
+          key={visit.id}
           listId={list.id}
           store={store}
+          visit={visitInfo}
           items={own}
           products={products.filter((p) => p.store_id === store.id)}
           onToggle={onToggle}
-          onAdd={(name, quantity) => onAdd(store.id, name, quantity)}
+          onAdd={(name, quantity) => onAdd(store.id, name, quantity, visit.id)}
           onDelete={onDelete}
           onEdit={setEditingItem}
           onQuantity={onQuantity}
-          onRemoveStore={() => onRemoveStore(store.id)}
+          onRemoveStore={() => onRemoveStore(visit.id)}
           initialHideCategories={!showCategoryStoreIds.includes(store.id)}
           categories={categories}
           categoryOf={categoryOf}
           receiptProps={{
             householdId: list.household_id,
             listId: list.id,
-            receipts: detail.receipts.filter((r) => r.store_id === store.id),
+            visitId: visit.id,
+            receipts: detail.receipts.filter((r) => r.list_store_id === visit.id),
             onError: setError,
           }}
-          spent={detail.spent[store.id] ?? null}
-          onSpentSaved={(amount) => onSpentSaved(store.id, amount)}
+          spent={visit.spent}
+          onSpentSaved={(amount) => onSpentSaved(visit.id, amount)}
           template={isTemplate}
         />
         );
@@ -503,7 +522,8 @@ export default function ListView({
         open={addingStore}
         onClose={() => setAddingStore(false)}
         listId={list.id}
-        stores={availableStores}
+        stores={allStores}
+        onListIds={stores.map((s) => s.id)}
       />
       <PromptDialog
         open={renamingList}

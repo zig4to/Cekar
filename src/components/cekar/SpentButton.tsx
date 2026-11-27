@@ -12,14 +12,12 @@ import clsx from "@/lib/utils/clsx";
 // V glavi trgovine: koliko smo zapravili v tej trgovini na tem seznamu.
 // Brez vnosa ikona €, z vnosom znesek; prazno polje vnos pobriše.
 export default function SpentButton({
-  listId,
-  storeId,
+  visitId,
   storeName,
   spent,
   onSaved,
 }: {
-  listId: string;
-  storeId: string;
+  visitId: string; // obisk trgovine (cekar_list_stores.id)
   storeName: string;
   spent: number | null;
   onSaved?: (amount: number | null) => void; // po uspešnem shranjevanju
@@ -45,7 +43,7 @@ export default function SpentButton({
     setOpen(false);
     startTransition(async () => {
       setShown(amount);
-      const res = await setStoreSpentAction(listId, storeId, amount);
+      const res = await setStoreSpentAction(visitId, amount);
       if (res.error) {
         setError(res.error);
         setOpen(true);

@@ -8,18 +8,21 @@ import { Input } from "@/components/ui/Input";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import type { CekarStore } from "@/lib/types/database.types";
 
-// Dodajanje trgovine na seznam: izbira med trgovinami gospodinjstva, ki še
-// niso na seznamu, ali nova trgovina (doda se v gospodinjstvo in na seznam).
+// Dodajanje trgovine na seznam: izbira med trgovinami gospodinjstva ali nova
+// trgovina (doda se v gospodinjstvo in na seznam). Trgovina, ki je na seznamu
+// že, dobi nov obisk (npr. Hofer v torek in v četrtek).
 export default function AddStoreDialog({
   open,
   onClose,
   listId,
   stores,
+  onListIds = [],
 }: {
   open: boolean;
   onClose: () => void;
   listId: string;
   stores: CekarStore[];
+  onListIds?: string[]; // trgovine, ki so na seznamu že (→ še en obisk)
 }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +54,14 @@ export default function AddStoreDialog({
                 className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-3 text-left text-sm font-medium hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-50 dark:border-gray-700 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/40"
               >
                 <StoreLogo name={s.name} />
-                <span className="truncate">{s.name}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{s.name}</span>
+                  {onListIds.includes(s.id) && (
+                    <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
+                      še en obisk
+                    </span>
+                  )}
+                </span>
               </button>
             ))}
           </div>

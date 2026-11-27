@@ -40,3 +40,14 @@ export function parseAmount(text: string) {
 
 const EUR = new Intl.NumberFormat("sl-SI", { style: "currency", currency: "EUR" });
 export const formatEur = (n: number) => EUR.format(n);
+
+// Dan obiska trgovine v glavi ("tor 25. 11."), po ljubljanskem času.
+const VISIT_DAY = new Intl.DateTimeFormat("sl-SI", {
+  weekday: "short",
+  day: "numeric",
+  month: "numeric",
+  timeZone: "Europe/Ljubljana",
+});
+// "pet., 27. 11." → "pet 27. 11."
+export const visitDayLabel = (iso: string) =>
+  VISIT_DAY.format(new Date(iso)).replace(/\.?,\s*/, " ");

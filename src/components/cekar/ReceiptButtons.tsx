@@ -40,12 +40,14 @@ const SOURCES = [
 export default function ReceiptButtons({
   householdId,
   listId,
+  visitId,
   store,
   receipts,
   onError,
 }: {
   householdId: string;
   listId: string;
+  visitId: string; // obisk trgovine — račun ga označi kot opravljenega
   store: CekarStore;
   receipts: CekarReceipt[];
   onError: (message: string | null) => void;
@@ -62,7 +64,7 @@ export default function ReceiptButtons({
     setUploading(true);
     try {
       const path = await uploadReceipt(file, householdId, listId);
-      const res = await addReceiptAction(listId, store.id, path);
+      const res = await addReceiptAction(listId, store.id, visitId, path);
       if (res.error) onError(res.error);
     } catch {
       onError("Računa ni bilo mogoče naložiti.");
