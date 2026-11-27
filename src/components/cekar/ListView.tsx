@@ -247,12 +247,17 @@ export default function ListView({
 
   // Zaključek nakupa: nekupljeni izdelki gredo na nov seznam (razen trgovin s
   // ceno za kos — tam izdelek šteje kot kupljen, enako kot finishListAction).
-  const transferable = items.filter(
+  const transferItems = items.filter(
     (i) =>
       !i.checked &&
       !i.id.startsWith("temp-") &&
       stores.some((s) => s.id === i.store_id && !(s.single_item && s.unit_price !== null))
-  ).length;
+  );
+  const transferable = transferItems.length;
+  // za predogled: po trgovinah v vrstnem redu seznama
+  const transferByStore = stores
+    .map((store) => ({ store, items: transferItems.filter((i) => i.store_id === store.id) }))
+    .filter((g) => g.items.length > 0);
   const startFinish = () => {
     if (transferable > 0) setFinishStep("info");
     else doFinish();
@@ -554,11 +559,39 @@ export default function ListView({
         title="Naslednji nakup"
       >
         <p className="text-sm text-gray-700 dark:text-gray-200">
-          Nekupljeni izdelki ({transferable}) gredo na „{transferName}“.
+          Nekupljeni izdelki ({transferable}) gredo na „{transferName}“:
         </p>
-        <div className="mt-4 flex justify-end">
+        <div className="mt-3 max-h-[50vh] space-y-3 overflow-y-auto rounded-md border border-gray-200 p-3 dark:border-gray-800">
+          {transferByStore.map(({ store, items: storeItems }) => (
+            <div key={store.id}>
+              <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+                <StoreLogo name={store.name} className="h-4 w-4" /> {store.name} ({storeItems.length})
+              </p>
+              <ul className="space-y-1">
+                {storeItems.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-baseline gap-1.5 text-sm text-gray-800 dark:text-gray-100"
+                  >
+                    <span className="text-gray-400">•</span>
+                    <span className="min-w-0 break-words">{item.name}</span>
+                    {item.quantity > 1 && (
+                      <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                        {item.quantity}×
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setFinishStep(null)} disabled={finishing}>
+            Prekliči
+          </Button>
           <Button autoFocus onClick={doFinish} disabled={finishing}>
-            OK
+            {finishing ? "Zaključujem …" : "Zaključi in prenesi"}
           </Button>
         </div>
       </Modal>
