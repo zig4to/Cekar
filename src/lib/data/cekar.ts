@@ -177,7 +177,7 @@ export async function ensureWeekLists(supabase: Supa) {
 }
 
 // Zadnji opravljeni nakupi za domačo stran (kompaktne kartice pod Aktualno).
-export async function getRecentArchived(supabase: Supa, limit = 5) {
+export async function getRecentArchived(supabase: Supa, limit = 3) {
   const { data } = await supabase
     .from("cekar_lists")
     .select("id, name, created_at, week_start")
