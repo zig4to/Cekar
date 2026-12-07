@@ -25,7 +25,7 @@ import PromptDialog from "@/components/ui/PromptDialog";
 import { IconArrowLeft, IconCheck, IconPencil, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreSection from "@/components/cekar/StoreSection";
 import StoreGroup from "@/components/cekar/StoreGroup";
-import { groupVisits } from "@/lib/cekar/visits";
+import { carriesOpenItems, groupVisits } from "@/lib/cekar/visits";
 import SingleItemStore from "@/components/cekar/SingleItemStore";
 import AddStoreDialog from "@/components/cekar/AddStoreDialog";
 import QuickAddDialog from "@/components/cekar/QuickAddDialog";
@@ -245,13 +245,13 @@ export default function ListView({
     });
   };
 
-  // Zaključek nakupa: nekupljeni izdelki gredo na nov seznam (razen trgovin s
-  // ceno za kos — tam izdelek šteje kot kupljen, enako kot finishListAction).
+  // Zaključek nakupa: nekupljeni izdelki gredo na nov seznam (razen obiskov,
+  // kjer izdelek šteje kot kupljen — carriesOpenItems, enako kot finishListAction).
   const transferItems = items.filter(
     (i) =>
       !i.checked &&
       !i.id.startsWith("temp-") &&
-      stores.some((s) => s.id === i.store_id && !(s.single_item && s.unit_price !== null))
+      visits.some((v) => v.id === i.list_store_id && carriesOpenItems(v.store, v.spent))
   );
   const transferable = transferItems.length;
   // za predogled: po trgovinah v vrstnem redu seznama
@@ -286,9 +286,12 @@ export default function ListView({
       visit.spent === null &&
       required.length > 0 &&
       required.every((v) => v.id === visitId || v.spent !== null);
-    const open = items.filter(
-      (i) => i.list_store_id === visitId && !i.checked && !i.id.startsWith("temp-")
-    );
+    // vnesen znesek pri spent_means_bought = kupljeno, nič ni za prenesti
+    const open = visit.store.spent_means_bought
+      ? []
+      : items.filter(
+          (i) => i.list_store_id === visitId && !i.checked && !i.id.startsWith("temp-")
+        );
     if (open.length) {
       setMoveAsk({ visitId, storeName: visit.store.name, items: open, askFinish });
     } else if (askFinish) {

@@ -31,3 +31,15 @@ export function groupVisits<V extends { id: string; doneAt: string | null }>(
   }
   return groups;
 }
+
+// Ali neodkljukani izdelki obiska gredo naprej (zaključek nakupa, nov teden,
+// arhiv). Ne gredo: trgovina s ceno za kos (izdelek šteje kot kupljen) in
+// trgovina, pri kateri vnesen znesek pomeni kupljeno (spent_means_bought, 0019).
+export function carriesOpenItems(
+  store: { single_item: boolean; unit_price: number | string | null; spent_means_bought?: boolean },
+  spent: number | string | null
+) {
+  if (store.single_item && store.unit_price !== null) return false;
+  if (store.spent_means_bought && spent !== null) return false;
+  return true;
+}

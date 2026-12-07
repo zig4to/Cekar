@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthUser } from "@/lib/supabase/auth";
 import { guessCategory } from "@/lib/cekar/categories";
 import { RECEIPT_BUCKET } from "@/lib/cekar/receipt-bucket";
+import { carriesOpenItems } from "@/lib/cekar/visits";
 import { getNewListName, hasWeekList, thisMonday, transferWeek } from "@/lib/data/cekar";
 
 export type CekarResult = { error?: string };
@@ -200,7 +201,8 @@ async function fillUnitPriceSpent(supabase: Supa, listId: string) {
 // Arhiv: neodkljukane (nekupljene) izdelke prenese na naslednji nakup skupaj s
 // trgovinami (brez default_items) — z arhiviranega seznama jih odstrani, da
 // jih ni mogoče prenesti dvakrat. visitId null = vsi obiski (v vrstnem redu
-// seznama), razen trgovin s ceno za kos (te štejejo izdelek kot kupljen).
+// seznama), razen obiskov, kjer izdelek šteje kot kupljen (carriesOpenItems:
+// cena za kos ali vnesen znesek pri spent_means_bought).
 // Naslednji nakup = tedenski seznam naslednjega tedna (transferWeek), sicer nov
 // seznam. Preusmeri nanj.
 export async function moveOpenItemsToNewListAction(
@@ -252,7 +254,7 @@ async function moveOpenItems(
     itemsQuery,
     c.supabase
       .from("cekar_list_stores")
-      .select("id, store_id, cekar_stores(single_item, unit_price)")
+      .select("id, store_id, spent, cekar_stores(single_item, unit_price, spent_means_bought)")
       .eq("list_id", listId)
       .order("position")
       .order("created_at"),
@@ -261,9 +263,9 @@ async function moveOpenItems(
     .filter((l) => {
       if (visitId) return l.id === visitId;
       const s = l.cekar_stores as unknown as
-        | { single_item: boolean; unit_price: number | string | null }
+        | { single_item: boolean; unit_price: number | string | null; spent_means_bought: boolean }
         | null;
-      return !(s?.single_item && s.unit_price !== null);
+      return !s || carriesOpenItems(s, l.spent);
     })
     .map((l) => l.id);
   const open = (items ?? []).filter(

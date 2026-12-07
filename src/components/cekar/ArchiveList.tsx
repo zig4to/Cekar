@@ -8,6 +8,7 @@ import StoreLogo from "@/components/cekar/StoreLogo";
 import SpentButton from "@/components/cekar/SpentButton";
 import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import { formatEur, itemsLabel, visitDayLabel } from "@/lib/cekar/text";
+import { carriesOpenItems } from "@/lib/cekar/visits";
 import clsx from "@/lib/utils/clsx";
 import type { CekarArchivedList, CekarStore } from "@/lib/types/database.types";
 import ListName from "@/components/cekar/ListName";
@@ -74,7 +75,7 @@ export default function ArchiveList({ lists }: { lists: CekarArchivedList[] }) {
 function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const movable = l.stores.filter(
-    (s) => s.openItems.length > 0 && !(s.store.single_item && s.store.unit_price !== null)
+    (s) => s.openItems.length > 0 && carriesOpenItems(s.store, s.spent)
   );
   const openStores = movable.length;
   const openTotal = movable.reduce((sum, s) => sum + s.openItems.length, 0);
@@ -152,8 +153,8 @@ function ArchiveCard({ list: l, focused }: { list: CekarArchivedList; focused: b
                   onError={setError}
                 />
               </div>
-              {/* trgovina s ceno za kos šteje izdelek kot kupljen (znesek ob zaključku) */}
-              {openItems.length > 0 && !(store.single_item && store.unit_price !== null) && (
+              {/* cena za kos ali znesek pri spent_means_bought: izdelek šteje kot kupljen */}
+              {openItems.length > 0 && carriesOpenItems(store, spent) && (
                 <div className="ml-7">
                   <MoveOpenItems
                     listId={l.id}

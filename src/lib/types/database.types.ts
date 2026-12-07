@@ -31,6 +31,7 @@ export type CekarStore = {
   default_items: string[]; // dodajo se sami, ko trgovino dodaš na seznam
   single_item: boolean; // trgovina z enim izdelkom: na seznamu ena vrstica
   unit_price: number | null; // cena za kos (single_item) → spent ob odkljukanju
+  spent_means_bought: boolean; // vnesen znesek = kupljeno, neodkljukani ne gredo naprej (0019)
   created_at: string;
 };
 
