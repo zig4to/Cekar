@@ -10,6 +10,7 @@ import QuickAddDialog from "@/components/cekar/QuickAddDialog";
 import RecentArchived, { HomeDivider } from "@/components/cekar/RecentArchived";
 import WriteToListDialog from "@/components/cekar/WriteToListDialog";
 import { rememberLists } from "@/lib/cekar/preview";
+import { HOME_HEADING, splitHomeLists } from "@/lib/cekar/home";
 import { itemsLabel } from "@/lib/cekar/text";
 import {
   IconBasket,
@@ -75,6 +76,9 @@ export default function ListsHome({
     : null;
   const template = lists.find((l) => l.isTemplate) ?? null;
   const shoppingLists = lists.filter((l) => !l.isTemplate);
+  // aktualni, en prihodnji tedenski, nato ročni (splitHomeLists)
+  const home = splitHomeLists(shoppingLists);
+  const homeLists = [home.current, home.upcoming, ...home.others].filter((l) => l !== undefined);
 
   // Trgovine izbranega seznama (v vrstnem redu seznama) za QuickAddDialog.
   const storeById = new Map(stores.map((s) => [s.id, s]));
@@ -124,12 +128,14 @@ export default function ListsHome({
         </>
       ) : (
         <ul className="space-y-2 pt-2">
-          {shoppingLists.map((l, i) => {
+          {homeLists.map((l, i) => {
             // prvi = aktualni nakup (seznam tega tedna, getListSummaries);
             // njegova kartica nima overflow-hidden, ker oznaka sedi na zgornjem robu
             const current = i === 0;
             return (
               <Fragment key={l.id}>
+              {l === home.upcoming && <li className={HOME_HEADING}>Prihodnja trgovina</li>}
+              {l === home.others[0] && <li className={HOME_HEADING}>Ostali seznami</li>}
               <li
                 className={clsx(
                   "relative flex items-stretch rounded-lg border bg-white hover:border-emerald-400 dark:bg-gray-900 dark:hover:border-emerald-700",

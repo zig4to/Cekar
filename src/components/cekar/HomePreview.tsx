@@ -9,6 +9,7 @@ import { itemsLabel } from "@/lib/cekar/text";
 import { ListSkeleton } from "@/components/cekar/ListPreview";
 import { cachedArchived, cachedHouseholdName, cachedLists } from "@/lib/cekar/preview";
 import ListName from "@/components/cekar/ListName";
+import { HOME_HEADING, splitHomeLists } from "@/lib/cekar/home";
 
 // Takojšnji pogled domače strani med nalaganjem: zadnji znani seznami v
 // enaki postavitvi kot ListsHome (brez interakcije, dokler ne pride
@@ -18,7 +19,9 @@ export default function HomePreview() {
   const all = cachedLists();
   if (pathname !== "/" || all.length === 0) return <ListSkeleton />;
   const template = all.find((l) => l.isTemplate);
-  const lists = all.filter((l) => !l.isTemplate);
+  // enako kot ListsHome: aktualni, en prihodnji tedenski, nato ročni
+  const home = splitHomeLists(all.filter((l) => !l.isTemplate));
+  const lists = [home.current, home.upcoming, ...home.others].filter((l) => l !== undefined);
 
   return (
     <div className="space-y-4">
@@ -37,6 +40,8 @@ export default function HomePreview() {
       <ul className="space-y-2 pt-2">
         {lists.map((l, i) => (
           <Fragment key={l.id}>
+          {l === home.upcoming && <li className={HOME_HEADING}>Prihodnja trgovina</li>}
+          {l === home.others[0] && <li className={HOME_HEADING}>Ostali seznami</li>}
           <li
             className={
               i === 0

@@ -185,8 +185,9 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   seznam tega tedna, sicer najnovejši ročni; nato ročni, nato tedenski po tednih) je večja
   kartica z oznako „Aktualno“ na zgornjem robu (kartica brez `overflow-hidden`);
   kartice nimajo števca izdelkov. Pod njo vedno črta
-  (`HomeDivider`), ostali
-  aktivni seznami in na koncu `RecentArchived` — nizke kartice samo z imenom treh
+  (`HomeDivider`), naslov „Prihodnja trgovina“ s **samo naslednjim** tedenskim seznamom
+  (ostali prihodnji tedni so skriti), nato „Ostali seznami“ (ročni; `splitHomeLists` v
+  `src/lib/cekar/home.ts`, tudi `HomePreview`) in na koncu `RecentArchived` — nizke kartice samo z imenom treh
   zadnjih opravljenih nakupov (`getRecentArchived`; odprejo `/arhiv#nakup-<id>`, kjer `ArchiveList` ta nakup označi in pokaže). Na telefonu sta stalni seznam in povezava
   „Arhiv nakupov“ na dnu zaslona (vsebnik `max-sm:min-h-[calc(100dvh-5.5rem)]`,
   skupina `max-sm:mt-auto`).
