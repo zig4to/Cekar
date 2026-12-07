@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { IconBook, IconChevronRight } from "@/components/ui/icons";
 import ListName from "@/components/cekar/ListName";
+import { HOME_HEADING } from "@/lib/cekar/home";
 
 // Zadnji opravljeni nakupi pod kartico Aktualno: nizke kartice samo z imenom,
 // klik odpre arhiv (/arhiv#nakup-<id>, kartica označena). Uporabljata ListsHome in HomePreview (static =
@@ -16,7 +17,7 @@ export default function RecentArchived({
     "flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-300";
   if (!lists.length) return null;
   const heading = (
-    <li key="naslov" className="px-1 pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+    <li key="naslov" className={HOME_HEADING}>
       Pretekli nakupi
     </li>
   );

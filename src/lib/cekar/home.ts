@@ -12,4 +12,4 @@ export function splitHomeLists<L extends { weekStart: string | null }>(lists: L[
 }
 
 export const HOME_HEADING =
-  "px-1 pt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400";
+  "px-1 pt-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400";
