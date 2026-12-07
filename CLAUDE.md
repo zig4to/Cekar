@@ -53,7 +53,7 @@ Supabase MCP ni na voljo; migracijo lahko poženeš prek Claude in Chrome v SQL
 Editorju projekta **ProjektiBaze** (`abjnxhfxjolwwxlckkje`, URL
 `supabase.com/dashboard/project/abjnxhfxjolwwxlckkje/sql/new`). Vpiši SQL kot
 eno vrstico (Monaco samodejno zapira oklepaje) in raje `if not exists` /
-`on conflict do nothing`. Izvedene so vse do vključno `0018`.
+`on conflict do nothing`. Izvedene so vse do vključno `0019`.
 
 Tabele (`0001_init.sql`):
 - `cekar_households` (`invite_code`), `cekar_members` (PK `user_id` → en
@@ -130,6 +130,10 @@ v meniju ⋯ vrstice `SingleItemStore` (`setStoreUnitPriceAction`). Ob odkljukan
 količina × cena, ob odznačitvi ga pobriše; sprememba cene preračuna samo
 trenutni seznam. „Nakupovanje zaključeno“ (`fillUnitPriceSpent`) trgovinam s ceno brez
 zneska zapiše količina × cena tudi za neodkljukan izdelek (ročnega zneska ne povozi).
+`0019_spent_means_bought.sql`: `cekar_stores.spent_means_bought` (Domače meso, Domača jajca;
+samo v bazi) — vnesen znesek obiska = kupljeno: neodkljukani se ob zaključku, novem tednu
+ali v arhivu ne prenesejo in po vnosu zneska ni vprašanja o prenosu. Pravilo za vse poti
+je `carriesOpenItems` (`src/lib/cekar/visits.ts`, skupaj s ceno za kos).
 
 `0007_template_list.sql`: `cekar_lists.is_template` — **stalni seznam** (en na
 gospodinjstvo, partial unique index), na dnu `ListsHome` (pod seznami). Ureja se kot
