@@ -3,8 +3,8 @@
 import { Fragment } from "react";
 import { usePathname } from "next/navigation";
 
-import RecentArchived, { HomeDivider } from "@/components/cekar/RecentArchived";
-import { IconBook, IconChevronRight, IconPlus, IconRepeat } from "@/components/ui/icons";
+import RecentArchived, { ArchiveLink, HomeDivider } from "@/components/cekar/RecentArchived";
+import { IconChevronRight, IconPlus, IconRepeat } from "@/components/ui/icons";
 import { itemsLabel } from "@/lib/cekar/text";
 import { ListSkeleton } from "@/components/cekar/ListPreview";
 import { cachedArchived, cachedHouseholdName, cachedLists } from "@/lib/cekar/preview";
@@ -75,31 +75,30 @@ export default function HomePreview() {
           </Fragment>
         ))}
         <RecentArchived lists={cachedArchived()} static />
+        <ArchiveLink static />
       </ul>
       {/* kot v ListsHome: na telefonu na dnu zaslona */}
       <div className="space-y-4 max-sm:mt-auto">
         {template && <hr className="border-gray-300 dark:border-gray-700" />}
         {template && (
-          <div className="rounded-lg border border-emerald-300 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30">
-            <div className="flex items-center gap-3 px-4 pb-2 pt-4">
-              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <IconRepeat className="h-5 w-5" />
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50/60 pr-2 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <div className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3">
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <IconRepeat className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words font-medium">{template.name}</p>
-                <p className="truncate text-sm text-gray-600 dark:text-gray-400">
+                <p className="truncate text-sm font-medium">{template.name}</p>
+                <p className="truncate text-xs text-gray-600 dark:text-gray-400">
                   {itemsLabel(template.total)}
                 </p>
               </div>
             </div>
-            <div className="px-4 pb-4 pt-1">
-              <div className="h-9 rounded-md bg-emerald-600 opacity-80" />
-            </div>
+            <span className="inline-flex flex-shrink-0 items-center gap-2 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white opacity-80">
+              <IconPlus />
+              Zapiši
+            </span>
           </div>
         )}
-        <div className="flex items-center justify-center gap-2 py-3 text-sm font-medium text-gray-500 dark:text-gray-400">
-          <IconBook className="h-4 w-4" /> Arhiv nakupov
-        </div>
       </div>
     </div>
   );

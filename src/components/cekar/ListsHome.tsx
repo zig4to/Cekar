@@ -7,14 +7,13 @@ import Button from "@/components/ui/Button";
 import PromptDialog from "@/components/ui/PromptDialog";
 import QuickAddDialog from "@/components/cekar/QuickAddDialog";
 
-import RecentArchived, { HomeDivider } from "@/components/cekar/RecentArchived";
+import RecentArchived, { ArchiveLink, HomeDivider } from "@/components/cekar/RecentArchived";
 import WriteToListDialog from "@/components/cekar/WriteToListDialog";
 import { rememberLists } from "@/lib/cekar/preview";
 import { HOME_HEADING, splitHomeLists } from "@/lib/cekar/home";
 import { itemsLabel } from "@/lib/cekar/text";
 import {
   IconBasket,
-  IconBook,
   IconChevronRight,
   IconPlus,
   IconRepeat,
@@ -120,11 +119,10 @@ export default function ListsHome({
             </p>
           </div>
           {/* zadnji opravljeni nakupi tudi brez aktualnega seznama */}
-          {archived.length > 0 && (
-            <ul className="space-y-2">
-              <RecentArchived lists={archived} />
-            </ul>
-          )}
+          <ul className="space-y-2">
+            <RecentArchived lists={archived} />
+            <ArchiveLink />
+          </ul>
         </>
       ) : (
         <ul className="space-y-2 pt-2">
@@ -184,6 +182,7 @@ export default function ListsHome({
             );
           })}
           <RecentArchived lists={archived} />
+          <ArchiveLink />
         </ul>
       )}
 
@@ -191,43 +190,35 @@ export default function ListsHome({
       <div className="space-y-4 max-sm:mt-auto">
         {template && <hr className="border-gray-300 dark:border-gray-700" />}
         {template && (
-          <section className="overflow-hidden rounded-lg border border-emerald-300 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30">
+          // kompaktno: ena vrstica, gumb "Zapiši na seznam" desno
+          <section className="flex items-center gap-2 overflow-hidden rounded-lg border border-emerald-300 bg-emerald-50/60 pr-2 dark:border-emerald-900 dark:bg-emerald-950/30">
             <Link
               href={`/seznam/${template.id}`}
-              className="flex items-center gap-3 px-4 pb-2 pt-4"
+              className="flex min-w-0 flex-1 items-center gap-3 py-2 pl-3"
             >
-              <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                <IconRepeat className="h-5 w-5" />
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <IconRepeat className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words font-medium">{template.name}</p>
-                <p className="truncate text-sm text-gray-600 dark:text-gray-400">
+                <p className="truncate text-sm font-medium">{template.name}</p>
+                <p className="truncate text-xs text-gray-600 dark:text-gray-400">
                   {template.total === 0
                     ? "Dodaj izdelke, ki jih kupuješ vsak teden"
                     : `${itemsLabel(template.total)} · ${template.storeNames.join(" · ")}`}
                 </p>
               </div>
-              <IconChevronRight className="h-4 w-4 flex-shrink-0 text-gray-400" />
             </Link>
-            <div className="px-4 pb-4 pt-1">
-              <Button
-                onClick={() => setWriting(true)}
-                disabled={template.total === 0}
-                className="w-full"
-              >
-                <IconPlus />
-                Zapiši na seznam
-              </Button>
-            </div>
+            <Button
+              onClick={() => setWriting(true)}
+              disabled={template.total === 0}
+              title="Zapiši na seznam"
+              className="flex-shrink-0 !py-1.5"
+            >
+              <IconPlus />
+              Zapiši
+            </Button>
           </section>
         )}
-
-        <Link
-          href="/arhiv"
-          className="flex items-center justify-center gap-2 rounded-lg py-3 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-        >
-          <IconBook className="h-4 w-4" /> Arhiv nakupov
-        </Link>
       </div>
 
       <QuickAddDialog

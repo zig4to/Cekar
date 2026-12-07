@@ -46,6 +46,31 @@ export default function RecentArchived({
   })];
 }
 
+// Povezava na arhiv pod preteklimi nakupi (static = brez povezave, HomePreview).
+export function ArchiveLink({ static: isStatic = false }: { static?: boolean }) {
+  const cls =
+    "flex items-center justify-center gap-2 rounded-lg py-3 text-sm font-medium text-gray-500 dark:text-gray-400";
+  const content = (
+    <>
+      <IconBook className="h-4 w-4" /> Arhiv nakupov
+    </>
+  );
+  return (
+    <li>
+      {isStatic ? (
+        <div className={cls}>{content}</div>
+      ) : (
+        <Link
+          href="/arhiv"
+          className={`${cls} hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
+        >
+          {content}
+        </Link>
+      )}
+    </li>
+  );
+}
+
 // Črta pod kartico Aktualno — vedno, tudi brez kartic pod njo.
 export function HomeDivider() {
   return (

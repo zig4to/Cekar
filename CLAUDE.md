@@ -188,8 +188,9 @@ klienta + `householdId`, vsaka konča z `revalidatePath("/", "layout")`).
   (`HomeDivider`), naslov „Prihodnja trgovina“ s **samo naslednjim** tedenskim seznamom
   (ostali prihodnji tedni so skriti), nato „Ostali seznami“ (ročni; `splitHomeLists` v
   `src/lib/cekar/home.ts`, tudi `HomePreview`) in na koncu `RecentArchived` — nizke kartice samo z imenom treh
-  zadnjih opravljenih nakupov (`getRecentArchived`; odprejo `/arhiv#nakup-<id>`, kjer `ArchiveList` ta nakup označi in pokaže). Na telefonu sta stalni seznam in povezava
-  „Arhiv nakupov“ na dnu zaslona (vsebnik `max-sm:min-h-[calc(100dvh-5.5rem)]`,
+  zadnjih opravljenih nakupov (`getRecentArchived`; odprejo `/arhiv#nakup-<id>`, kjer `ArchiveList` ta nakup označi in pokaže). Pod njimi povezava „Arhiv
+  nakupov“ (`ArchiveLink`). Stalni seznam je kompaktna vrstica (ime, gumb „Zapiši“ desno),
+  na telefonu na dnu zaslona (vsebnik `max-sm:min-h-[calc(100dvh-5.5rem)]`,
   skupina `max-sm:mt-auto`).
 - **Tedenski seznami** (`0016_week_lists.sql`, `0017` doda obdobje v ime, `0018` mesec po večini dni; `cekar_lists.week_start` = ponedeljek,
   unique na gospodinjstvo): „December · 1. teden (30. 11.–6. 12.)“ … — teden (pon–ned) pripada mesecu,
