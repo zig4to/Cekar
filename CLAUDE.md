@@ -51,9 +51,9 @@ napisan** — ob novi migraciji ga posodobi.
 
 Migracijo poženeš s Supabase MCP (`apply_migration`, uporabniški strežnik na
 **ProjektiBaze** `abjnxhfxjolwwxlckkje`) ali ročno v SQL Editorju; raje
-`if not exists` / `on conflict do nothing`. Izvedene so vse do vključno `0020`.
+`if not exists` / `on conflict do nothing`. Izvedene so vse do vključno `0019` in `0021`; `0020_roll_over_december_2` (Klodi, enkraten test prehoda tedna) ni izvedena.
 
-**Zgodovina sprememb** (`0020_change_log.sql`): prožilec `cekar_log_change` (security
+**Zgodovina sprememb** (`0021_change_log.sql`): prožilec `cekar_log_change` (security
 definer) na vseh tabelah `cekar_*` zapiše vsak insert/update/delete v `cekar_changes`
 (`user_id` = `auth.uid()`, `old`/`new` jsonb; update, ki spremeni samo `use_count`/
 `last_used_at`, se preskoči). Branje samo za lastno gospodinjstvo. Nova tabela `cekar_*`

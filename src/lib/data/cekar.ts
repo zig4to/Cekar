@@ -398,7 +398,7 @@ export async function getShoppingListNames(supabase: Supa) {
   return data ?? [];
 }
 
-// Zgodovina sprememb (0020): zadnji zapisi gospodinjstva (RLS), razvrščeni po
+// Zgodovina sprememb (0021): zadnji zapisi gospodinjstva (RLS), razvrščeni po
 // tednih (ponedeljek, ljubljanski čas), najnovejši najprej. Imena trgovin,
 // seznamov in kategorij — tudi izbrisanih, iz samih zapisov.
 export async function getChangeHistory(supabase: Supa, householdId: string, limit = 2000) {

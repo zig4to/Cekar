@@ -1,7 +1,7 @@
 import type { CekarChange } from "@/lib/types/database.types";
 import { formatEur } from "@/lib/cekar/text";
 
-// Zgodovina sprememb (0020): iz zapisa prožilca (tabela, akcija, stara in nova
+// Zgodovina sprememb (0021): iz zapisa prožilca (tabela, akcija, stara in nova
 // vrstica) naredi berljivo vrstico. Besedila so brez spola ("Dodano: Mleko"),
 // kdo je spremembo naredil, je izpisano posebej.
 

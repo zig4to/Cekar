@@ -104,7 +104,7 @@ export type CekarReceipt = {
   created_at: string;
 };
 
-// Zgodovina sprememb (0020): zapisujejo jo prožilci na tabelah cekar_*.
+// Zgodovina sprememb (0021): zapisujejo jo prožilci na tabelah cekar_*.
 export type CekarChange = {
   id: number;
   household_id: string;

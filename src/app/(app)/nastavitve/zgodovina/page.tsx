@@ -3,7 +3,7 @@ import { getAuthUser } from "@/lib/supabase/auth";
 import { getChangeHistory, getMembership } from "@/lib/data/cekar";
 import ChangeHistory from "@/components/cekar/ChangeHistory";
 
-// Nastavitve → Zgodovina sprememb (cekar_changes, 0020).
+// Nastavitve → Zgodovina sprememb (cekar_changes, 0021).
 export default async function ChangeHistoryPage() {
   const supabase = await createClient();
   const user = await getAuthUser(supabase);
