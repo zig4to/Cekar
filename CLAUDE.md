@@ -49,11 +49,16 @@ Ni Supabase CLI toka: vsako `supabase/migrations/000N_*.sql` prilepi v
 pomeni, da je izvedena. `src/lib/types/database.types.ts` je **ročno
 napisan** — ob novi migraciji ga posodobi.
 
-Supabase MCP ni na voljo; migracijo lahko poženeš prek Claude in Chrome v SQL
-Editorju projekta **ProjektiBaze** (`abjnxhfxjolwwxlckkje`, URL
-`supabase.com/dashboard/project/abjnxhfxjolwwxlckkje/sql/new`). Vpiši SQL kot
-eno vrstico (Monaco samodejno zapira oklepaje) in raje `if not exists` /
-`on conflict do nothing`. Izvedene so vse do vključno `0019`.
+Migracijo poženeš s Supabase MCP (`apply_migration`, uporabniški strežnik na
+**ProjektiBaze** `abjnxhfxjolwwxlckkje`) ali ročno v SQL Editorju; raje
+`if not exists` / `on conflict do nothing`. Izvedene so vse do vključno `0020`.
+
+**Zgodovina sprememb** (`0020_change_log.sql`): prožilec `cekar_log_change` (security
+definer) na vseh tabelah `cekar_*` zapiše vsak insert/update/delete v `cekar_changes`
+(`user_id` = `auth.uid()`, `old`/`new` jsonb; update, ki spremeni samo `use_count`/
+`last_used_at`, se preskoči). Branje samo za lastno gospodinjstvo. Nova tabela `cekar_*`
+naj dobi isti prožilec. Stran `/nastavitve/zgodovina` (`ChangeHistory`, po tednih in dnevih),
+besedila v `describeChange` (`src/lib/cekar/history.ts`).
 
 Tabele (`0001_init.sql`):
 - `cekar_households` (`invite_code`), `cekar_members` (PK `user_id` → en

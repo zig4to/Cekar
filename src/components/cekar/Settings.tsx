@@ -358,6 +358,19 @@ export default function Settings({
         </ul>
       </section>
 
+      <Link
+        href="/nastavitve/zgodovina"
+        className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-4 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-800/60"
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold">Zgodovina sprememb</span>
+          <span className="block text-sm text-gray-500 dark:text-gray-400">
+            Vsak vnos in sprememba po tednih, s tem, kdo jo je naredil
+          </span>
+        </span>
+        <IconList />
+      </Link>
+
       <section className={CARD}>
         <div className="flex items-center justify-between gap-2">
           <p className="font-semibold">Tema</p>

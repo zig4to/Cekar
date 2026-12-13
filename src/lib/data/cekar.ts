@@ -398,6 +398,53 @@ export async function getShoppingListNames(supabase: Supa) {
   return data ?? [];
 }
 
+// Zgodovina sprememb (0020): zadnji zapisi gospodinjstva (RLS), razvrščeni po
+// tednih (ponedeljek, ljubljanski čas), najnovejši najprej. Imena trgovin,
+// seznamov in kategorij — tudi izbrisanih, iz samih zapisov.
+export async function getChangeHistory(supabase: Supa, householdId: string, limit = 2000) {
+  const [{ data: changes }, stores, { data: lists }, categories, members] = await Promise.all([
+    supabase
+      .from("cekar_changes")
+      .select("*")
+      .order("at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit),
+    getStores(supabase),
+    supabase.from("cekar_lists").select("id, name"),
+    getCategories(supabase),
+    getMembers(supabase, householdId),
+  ]);
+  const rows = changes ?? [];
+  const names = {
+    stores: new Map(stores.map((s) => [s.id, s.name])),
+    lists: new Map((lists ?? []).map((l) => [l.id, l.name])),
+    categories: new Map(categories.map((c) => [c.id, c.name])),
+  };
+  const people = new Map(members.map((m) => [m.user_id, m.display_name]));
+  const map = {
+    cekar_stores: names.stores,
+    cekar_lists: names.lists,
+    cekar_categories: names.categories,
+  } as Record<string, Map<string, string>>;
+  for (const c of rows) {
+    const r = (c.new ?? c.old) as { id?: string; name?: string; user_id?: string; display_name?: string } | null;
+    if (!r) continue;
+    const m = map[c.tbl];
+    if (m && r.id && r.name && !m.has(r.id)) m.set(r.id, r.name);
+    if (c.tbl === "cekar_members" && r.user_id && r.display_name && !people.has(r.user_id))
+      people.set(r.user_id, r.display_name);
+  }
+
+  const weeks: { week: string; changes: typeof rows }[] = [];
+  for (const c of rows) {
+    const week = weekKey(new Date(c.at));
+    const last = weeks[weeks.length - 1];
+    if (last?.week === week) last.changes.push(c);
+    else weeks.push({ week, changes: [c] });
+  }
+  return { weeks, names, people, truncated: rows.length === limit };
+}
+
 // Ključ meseca ("2026-11") po ljubljanskem času.
 export const monthKey = (d: Date) => DAY_KEY.format(d).slice(0, 7);
 

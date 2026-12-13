@@ -73,6 +73,7 @@ const TIME = new Intl.DateTimeFormat("sl-SI", {
   minute: "2-digit",
   timeZone: "Europe/Ljubljana",
 });
+export const timeLabel = (iso: string) => TIME.format(new Date(iso));
 export const dateTimeLabel = (iso: string) => {
   const d = new Date(iso);
   return `${DATE_PARTS.format(d).replace(/\.?,\s*/, " ")} ob ${TIME.format(d)}`;

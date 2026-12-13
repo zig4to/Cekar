@@ -104,6 +104,20 @@ export type CekarReceipt = {
   created_at: string;
 };
 
+// Zgodovina sprememb (0020): zapisujejo jo prožilci na tabelah cekar_*.
+export type CekarChange = {
+  id: number;
+  household_id: string;
+  user_id: string | null;
+  at: string;
+  tbl: string; // ime tabele, npr. "cekar_items"
+  action: "insert" | "update" | "delete";
+  row_id: string | null;
+  list_id: string | null;
+  old: Record<string, unknown> | null;
+  new: Record<string, unknown> | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -116,6 +130,7 @@ export type Database = {
       cekar_lists: Table<CekarList, "household_id" | "name">;
       cekar_list_stores: Table<CekarListStore, "list_id" | "store_id">;
       cekar_items: Table<CekarItem, "list_id" | "store_id" | "name">;
+      cekar_changes: Table<CekarChange, "household_id" | "tbl" | "action">;
     };
     Views: Record<string, never>;
     Functions: {
