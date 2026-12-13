@@ -199,6 +199,7 @@ export default function SingleItemStore({
         onClose={() => setPriceOpen(false)}
         listId={listId}
         storeId={store.id}
+        visitId={template ? undefined : visit.id}
         productName={name}
         price={price}
       />
@@ -212,6 +213,7 @@ function UnitPriceDialog({
   onClose,
   listId,
   storeId,
+  visitId,
   productName,
   price,
 }: {
@@ -219,6 +221,7 @@ function UnitPriceDialog({
   onClose: () => void;
   listId: string;
   storeId: string;
+  visitId?: string; // vnos cene na obisku = nakup opravljen
   productName: string;
   price: number | null;
 }) {
@@ -244,7 +247,7 @@ function UnitPriceDialog({
       return;
     }
     startTransition(async () => {
-      const res = await setStoreUnitPriceAction(listId, storeId, amount);
+      const res = await setStoreUnitPriceAction(listId, storeId, amount, visitId);
       if (res.error) setError(res.error);
       else onClose();
     });
@@ -270,7 +273,8 @@ function UnitPriceDialog({
           />
         </Field>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Ko izdelek odkljukaš, se zapravljeno izračuna kot količina × cena. Prazno
+          Shranjena cena pomeni, da je nakup opravljen: izdelek se odkljuka in
+          zapravljeno izračuna kot količina × cena. Prazno
           polje ceno pobriše.
         </p>
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

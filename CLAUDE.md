@@ -126,13 +126,15 @@ izdelkom (Mlekarica → Domače mleko, Domača Jajca → Domača jajca) je na se
 ena vrstica (`SingleItemStore`: logo, ime izdelka, kljukica, − / +) namesto
 sekcije. Izdelek = `default_items[1]`. Nastavlja se zaenkrat samo v bazi.
 `0012_store_unit_price.sql`: `cekar_stores.unit_price` — cena za kos, nastavi se
-v meniju ⋯ vrstice `SingleItemStore` (`setStoreUnitPriceAction`). Ob odkljukanju
+v meniju ⋯ vrstice `SingleItemStore` (`setStoreUnitPriceAction`); vnos cene na obisku
+= nakup opravljen (izdelek se odkljuka, obisk dobi dan). Ob odkljukanju
 `toggleItemAction` (`syncUnitPriceSpent`) zapiše `cekar_list_stores.spent` =
 količina × cena, ob odznačitvi ga pobriše; sprememba cene preračuna samo
 trenutni seznam. „Nakupovanje zaključeno“ (`fillUnitPriceSpent`) trgovinam s ceno brez
 zneska zapiše količina × cena tudi za neodkljukan izdelek (ročnega zneska ne povozi).
 `0019_spent_means_bought.sql`: `cekar_stores.spent_means_bought` (Domače meso, Domača jajca;
-samo v bazi) — vnesen znesek obiska = kupljeno: neodkljukani se ob zaključku, novem tednu
+samo v bazi) — vnesen znesek obiska = kupljeno (`setStoreSpentAction` izdelke obiska
+odkljuka): neodkljukani se ob zaključku, novem tednu
 ali v arhivu ne prenesejo in po vnosu zneska ni vprašanja o prenosu. Pravilo za vse poti
 je `carriesOpenItems` (`src/lib/cekar/visits.ts`, skupaj s ceno za kos).
 

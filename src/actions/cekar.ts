@@ -694,10 +694,13 @@ async function syncUnitPriceSpent(
 
 // Cena za kos (Mlekarica, Domača Jajca). Obiski te trgovine na tem seznamu z
 // že kupljenim izdelkom se takoj preračunajo; drugi (pretekli) seznami ostanejo.
+// Vnos cene na obisku (visitId) = nakup opravljen: izdelek tega obiska se
+// odkljuka, obisk dobi današnji dan (če ga še nima), znesek se izračuna spodaj.
 export async function setStoreUnitPriceAction(
   listId: string,
   storeId: string,
-  price: number | null
+  price: number | null,
+  visitId?: string
 ): Promise<CekarResult> {
   if (price !== null && !(price >= 0 && price < 100_000_000)) {
     return { error: "Neveljavna cena." };
@@ -709,6 +712,19 @@ export async function setStoreUnitPriceAction(
     .update({ unit_price: price === null ? null : Math.round(price * 100) / 100 })
     .eq("id", storeId);
   if (error) return fail(undefined, "Cene ni bilo mogoče shraniti.");
+  if (price !== null && visitId) {
+    const now = new Date().toISOString();
+    await c.supabase
+      .from("cekar_items")
+      .update({ checked: true, checked_at: now })
+      .eq("list_store_id", visitId)
+      .eq("checked", false);
+    await c.supabase
+      .from("cekar_list_stores")
+      .update({ done_at: now })
+      .eq("id", visitId)
+      .is("done_at", null);
+  }
   const { data: bought } = await c.supabase
     .from("cekar_items")
     .select("list_store_id, quantity")
@@ -1167,11 +1183,33 @@ export async function setStoreSpentAction(
     .eq("id", visitId);
   if (error) return fail(undefined, "Shranjevanje ni uspelo.");
   if (amount !== null) {
+    const now = new Date().toISOString();
     await c.supabase
       .from("cekar_list_stores")
-      .update({ done_at: new Date().toISOString() })
+      .update({ done_at: now })
       .eq("id", visitId)
       .is("done_at", null);
+    // Domače meso, Domača jajca (spent_means_bought): znesek = kupljeno →
+    // neodkljukani izdelki obiska se odkljukajo.
+    const { data: visit } = await c.supabase
+      .from("cekar_list_stores")
+      .select("store_id")
+      .eq("id", visitId)
+      .maybeSingle();
+    const { data: store } = visit
+      ? await c.supabase
+          .from("cekar_stores")
+          .select("spent_means_bought")
+          .eq("id", visit.store_id)
+          .maybeSingle()
+      : { data: null };
+    if (store?.spent_means_bought) {
+      await c.supabase
+        .from("cekar_items")
+        .update({ checked: true, checked_at: now })
+        .eq("list_store_id", visitId)
+        .eq("checked", false);
+    }
   }
   return done();
 }
