@@ -249,6 +249,14 @@ export const IconCheckSquare = (p: SVGProps<SVGSVGElement>) => (
   </Base>
 );
 
+export const IconInfo = (p: SVGProps<SVGSVGElement>) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  </Base>
+);
+
 export const IconCheck = (p: SVGProps<SVGSVGElement>) => (
   <Base {...p}>
     <path d="M20 6 9 17l-5-5" />

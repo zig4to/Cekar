@@ -13,7 +13,7 @@ import {
   cachedStoreName,
   isCachedSingleStore,
 } from "@/lib/cekar/preview";
-import { formatEur, itemsLabel, visitDayLabel } from "@/lib/cekar/text";
+import { formatEur, itemsLabel, shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import ListName from "@/components/cekar/ListName";
 
@@ -108,7 +108,11 @@ export default function ListPreview() {
                   visit.doneAt ? "text-emerald-700 dark:text-emerald-400" : "text-gray-700 dark:text-gray-200"
                 )}
               >
-                {visit.doneAt ? visitDayLabel(visit.doneAt) : "Nov obisk"}
+                {visit.doneAt
+                  ? visitDayLabel(visit.doneAt)
+                  : visit.createdAt
+                    ? `Dodano ${shortDateLabel(visit.createdAt)}`
+                    : "Nov obisk"}
               </h3>
             ) : (
               <>

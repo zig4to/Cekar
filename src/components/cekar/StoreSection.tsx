@@ -19,9 +19,15 @@ import AddItemInput from "@/components/cekar/AddItemInput";
 import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
-import { VisitDoneMenuItem, VisitTitle, type VisitInfo } from "@/components/cekar/VisitDone";
+import {
+  VisitDoneMenuItem,
+  VisitInfoDialog,
+  VisitInfoMenuItem,
+  VisitTitle,
+  type VisitInfo,
+} from "@/components/cekar/VisitDone";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { MAX_QUANTITY, visitDayLabel } from "@/lib/cekar/text";
+import { MAX_QUANTITY, shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
 import { setShowCategories } from "@/lib/cekar/collapsed";
 import { groupByCategory } from "@/lib/cekar/categories";
 import clsx from "@/lib/utils/clsx";
@@ -108,6 +114,7 @@ export default function StoreSection({
 
   // Ob vsakem odprtju seznama so trgovine zložene; zloženost se ne shranjuje.
   const [collapsed, setCollapsedState] = useState(true);
+  const [infoOpen, setInfoOpen] = useState(false);
   const toggleCollapsed = () => setCollapsedState((c) => !c);
 
   return (
@@ -146,7 +153,11 @@ export default function StoreSection({
                 visit.doneAt ? "text-emerald-700 dark:text-emerald-400" : "text-gray-700 dark:text-gray-200"
               )}
             >
-              {visit.doneAt ? visitDayLabel(visit.doneAt) : "Nov obisk"}
+              {visit.doneAt
+                ? visitDayLabel(visit.doneAt)
+                : visit.createdAt
+                  ? `Dodano ${shortDateLabel(visit.createdAt)}`
+                  : "Nov obisk"}
             </h3>
           ) : (
             <>
@@ -203,9 +214,22 @@ export default function StoreSection({
                 {hideCategories ? <IconEye /> : <IconEyeOff />}
                 {hideCategories ? "Pokaži kategorije" : "Skrij kategorije"}
               </MenuItem>
+              {!template && <VisitInfoMenuItem close={close} onOpen={() => setInfoOpen(true)} />}
             </>
           )}
         </Menu>
+        {!template && (
+          <VisitInfoDialog
+            open={infoOpen}
+            onClose={() => setInfoOpen(false)}
+            title={store.name}
+            visit={visit}
+            extra={[
+              ["Izdelki", `${items.filter((i) => i.checked).length} od ${items.length} odkljukanih`],
+              ["Računi", String(receiptProps?.receipts.length ?? 0)],
+            ]}
+          />
+        )}
       </header>
 
       {!collapsed && (

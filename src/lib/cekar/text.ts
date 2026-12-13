@@ -59,3 +59,21 @@ const SHORT_DATE = new Intl.DateTimeFormat("sl-SI", {
   timeZone: "Europe/Ljubljana",
 });
 export const shortDateLabel = (iso: string) => SHORT_DATE.format(new Date(iso));
+
+// Dan in ura ("ned 13. 12. 2026 ob 18:30"), po ljubljanskem času.
+const DATE_PARTS = new Intl.DateTimeFormat("sl-SI", {
+  weekday: "short",
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+  timeZone: "Europe/Ljubljana",
+});
+const TIME = new Intl.DateTimeFormat("sl-SI", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Ljubljana",
+});
+export const dateTimeLabel = (iso: string) => {
+  const d = new Date(iso);
+  return `${DATE_PARTS.format(d).replace(/\.?,\s*/, " ")} ob ${TIME.format(d)}`;
+};

@@ -332,6 +332,7 @@ export default function ListView({
         doneAt: visit.doneAt,
         repeat: repeated.has(store.id),
         createdAt: visit.createdAt,
+        spent: visit.spent,
       };
       if (store.single_item) {
         return (

@@ -8,9 +8,15 @@ import { Field, Input } from "@/components/ui/Input";
 import { IconCheck, IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
+import {
+  VisitBadge,
+  VisitDoneMenuItem,
+  VisitInfoDialog,
+  VisitInfoMenuItem,
+  type VisitInfo,
+} from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
-import { MAX_QUANTITY, formatEur, parseAmount } from "@/lib/cekar/text";
+import { MAX_QUANTITY, dateTimeLabel, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import type { CekarItem, CekarStore } from "@/lib/types/database.types";
 
@@ -44,6 +50,7 @@ export default function SingleItemStore({
   const pending = item?.id.startsWith("temp-") ?? false;
   const checked = item?.checked ?? false;
   const [priceOpen, setPriceOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const price = store.unit_price === null ? null : Number(store.unit_price);
   const showPrice = !template && item !== undefined && price !== null;
   const hasMeta =
@@ -170,9 +177,23 @@ export default function SingleItemStore({
             >
               <IconTrash /> Odstrani s seznama
             </MenuItem>
+            {!template && <VisitInfoMenuItem close={close} onOpen={() => setInfoOpen(true)} />}
           </>
         )}
       </Menu>
+      {!template && (
+        <VisitInfoDialog
+          open={infoOpen}
+          onClose={() => setInfoOpen(false)}
+          title={`${name} · ${store.name}`}
+          visit={visit}
+          extra={[
+            ["Količina", item ? `${item.quantity}×` : "—"],
+            ["Cena za kos", price === null ? "—" : formatEur(price)],
+            ["Odkljukano", item?.checked_at ? dateTimeLabel(item.checked_at) : "—"],
+          ]}
+        />
+      )}
       <UnitPriceDialog
         open={priceOpen}
         onClose={() => setPriceOpen(false)}
