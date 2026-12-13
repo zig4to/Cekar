@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { VisitTitle } from "@/components/cekar/VisitDone";
+import { VisitBadge, VisitTitle } from "@/components/cekar/VisitDone";
 import { StoreGroupFrame } from "@/components/cekar/StoreGroup";
 import { groupVisits } from "@/lib/cekar/visits";
 import {
@@ -39,12 +39,15 @@ export default function ListPreview() {
         // enako kot SingleItemStore: ena vrstica z izdelkom
         const item = items.find((i) => !i.checked) ?? items[0];
         const storeName = cachedStoreName(storeId);
+        const hasMeta =
+          (item !== undefined && item.quantity > 1) ||
+          (!summary.isTemplate && (visitInfo.doneAt !== null || visitInfo.repeat));
         return (
           <section
             key={visit.id}
             className={clsx(
               "flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 sm:py-2.5 dark:border-gray-800 dark:bg-gray-900",
-              !summary.isTemplate && visitInfo.doneAt ? "py-3" : "py-4"
+              hasMeta ? "py-3" : "py-4"
             )}
           >
             {!summary.isTemplate && item && (
@@ -60,17 +63,23 @@ export default function ListPreview() {
               </span>
             )}
             <StoreLogo name={storeName} className="h-7 w-7 sm:h-5 sm:w-5" />
-            <VisitTitle
-              visit={visitInfo}
-              show={!summary.isTemplate}
-              className={clsx(
-                "min-w-0 break-words font-medium",
-                item?.checked && "text-gray-400 line-through dark:text-gray-500"
+            <span className="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col max-sm:gap-y-1 sm:items-center">
+              <span
+                className={clsx(
+                  "min-w-0 break-words font-medium sm:text-base",
+                  hasMeta ? "max-sm:text-base max-sm:leading-tight" : "text-lg",
+                  item?.checked && "text-gray-400 line-through dark:text-gray-500"
+                )}
+              >
+                {item?.name ?? storeName}
+              </span>
+              {hasMeta && (
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  {item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
+                  {!summary.isTemplate && <VisitBadge visit={visitInfo} stacked />}
+                </span>
               )}
-              after={item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
-            >
-              {item?.name ?? storeName}
-            </VisitTitle>
+            </span>
           </section>
         );
       }

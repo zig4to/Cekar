@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/Input";
 import { IconCheck, IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
-import { VisitDoneMenuItem, VisitTitle, type VisitInfo } from "@/components/cekar/VisitDone";
+import { VisitBadge, VisitDoneMenuItem, type VisitInfo } from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
 import { MAX_QUANTITY, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
@@ -45,6 +45,11 @@ export default function SingleItemStore({
   const checked = item?.checked ?? false;
   const [priceOpen, setPriceOpen] = useState(false);
   const price = store.unit_price === null ? null : Number(store.unit_price);
+  const showPrice = !template && item !== undefined && price !== null;
+  const hasMeta =
+    (item !== undefined && item.quantity > 1) ||
+    (!template && (visit.doneAt !== null || visit.repeat)) ||
+    showPrice;
 
   return (
     <section
@@ -59,7 +64,7 @@ export default function SingleItemStore({
         onClick={() => item && onToggle(item)}
         className={clsx(
           "flex min-w-0 flex-1 items-center gap-3 pl-3 text-left sm:py-2.5",
-          !template && visit.doneAt ? "py-3" : "py-4"
+          hasMeta ? "py-3" : "py-4"
         )}
       >
         {!template && item && (
@@ -75,31 +80,38 @@ export default function SingleItemStore({
           </span>
         )}
         <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-        <VisitTitle
-          visit={visit}
-          show={!template}
-          className={clsx(
-            "min-w-0 break-words font-medium",
-            checked && "text-gray-400 line-through dark:text-gray-500",
-            !item && "text-gray-400 dark:text-gray-500"
-          )}
-          after={item && <QuantityBadge quantity={item.quantity} checked={checked} />}
-        >
-          {name}
-        </VisitTitle>
-        {!template && item && price !== null && (
+        {/* na telefonu ime v svoji vrstici, oznaka obiska, količina in znesek pod njim */}
+        <span className="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col max-sm:gap-y-1 sm:items-center">
           <span
-            title={`${item.quantity} × ${formatEur(price)}`}
             className={clsx(
-              "ml-auto whitespace-nowrap text-xs font-semibold tabular-nums",
-              checked
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-gray-500 dark:text-gray-400"
+              "min-w-0 break-words font-medium sm:text-base",
+              hasMeta ? "max-sm:text-base max-sm:leading-tight" : "text-lg",
+              checked && "text-gray-400 line-through dark:text-gray-500",
+              !item && "text-gray-400 dark:text-gray-500"
             )}
           >
-            {formatEur(Math.round(item.quantity * price * 100) / 100)}
+            {name}
           </span>
-        )}
+          {hasMeta && (
+            <span className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1">
+              {item && <QuantityBadge quantity={item.quantity} checked={checked} />}
+              {!template && <VisitBadge visit={visit} stacked />}
+              {showPrice && item && price !== null && (
+                <span
+                  title={`${item.quantity} × ${formatEur(price)}`}
+                  className={clsx(
+                    "whitespace-nowrap text-xs font-semibold tabular-nums sm:ml-auto",
+                    checked
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-gray-500 dark:text-gray-400"
+                  )}
+                >
+                  {formatEur(Math.round(item.quantity * price * 100) / 100)}
+                </span>
+              )}
+            </span>
+          )}
+        </span>
       </button>
 
       {!item ? (
