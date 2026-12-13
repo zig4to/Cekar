@@ -185,13 +185,13 @@ export function VisitDoneButton({ visit, label }: { visit: VisitInfo; label: str
         })
       }
       className={clsx(
-        "flex items-center gap-1 rounded-full border px-2 py-1 text-sm font-medium",
+        "flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
         done
           ? "border-emerald-500 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900"
           : "border-gray-300 text-gray-500 hover:border-emerald-500 hover:text-emerald-700 dark:border-gray-600 dark:text-gray-400 dark:hover:text-emerald-300"
       )}
     >
-      <IconCheck className="h-4 w-4" strokeWidth={done ? 3 : 2} />
+      <IconCheck className="h-3.5 w-3.5" strokeWidth={done ? 3 : 2} />
       Kupljeno
     </button>
   );
