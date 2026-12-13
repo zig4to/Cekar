@@ -162,7 +162,7 @@ export type CekarListSummary = {
   current: boolean; // aktualni nakup (seznam tega tedna, sicer najnovejši)
   storeNames: string[];
   storeIds: string[]; // za hitro dodajanje (trgovine na seznamu najprej), vsaka enkrat
-  visits: { id: string; storeId: string; doneAt: string | null }[]; // za ListPreview
+  visits: { id: string; storeId: string; doneAt: string | null; createdAt: string }[]; // za ListPreview
   items: CekarItemBrief[]; // za hitro dodajanje (brez podvajanja predlogov)
   total: number;
   checked: number;
@@ -201,6 +201,7 @@ export type CekarVisit = {
   store: CekarStore;
   spent: number | null;
   doneAt: string | null;
+  createdAt: string; // obisk dodan na seznam
 };
 
 // Vse, kar potrebuje pogled enega seznama.

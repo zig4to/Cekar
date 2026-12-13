@@ -34,6 +34,7 @@ export default function ListPreview() {
         id: visit.id,
         doneAt: visit.doneAt,
         repeat: summary.visits.filter((v) => v.storeId === storeId).length > 1,
+        createdAt: visit.createdAt,
       };
       if (isCachedSingleStore(storeId)) {
         // enako kot SingleItemStore: ena vrstica z izdelkom

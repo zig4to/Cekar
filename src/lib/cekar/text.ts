@@ -51,3 +51,11 @@ const VISIT_DAY = new Intl.DateTimeFormat("sl-SI", {
 // "pet., 27. 11." → "pet 27. 11."
 export const visitDayLabel = (iso: string) =>
   VISIT_DAY.format(new Date(iso)).replace(/\.?,\s*/, " ");
+
+// Datum brez dneva v tednu ("13. 12."), po ljubljanskem času.
+const SHORT_DATE = new Intl.DateTimeFormat("sl-SI", {
+  day: "numeric",
+  month: "numeric",
+  timeZone: "Europe/Ljubljana",
+});
+export const shortDateLabel = (iso: string) => SHORT_DATE.format(new Date(iso));

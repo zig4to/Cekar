@@ -658,8 +658,9 @@ export async function toggleItemAction(
   return done();
 }
 
-// Trgovina z enim izdelkom in nastavljeno ceno: zapravljeno = količina × cena
-// (quantity null = ni kupljeno → znesek pobriši) za ta obisk. Drugih ne tika.
+// Trgovina z enim izdelkom: odkljukan izdelek = obisk opravljen (dobi današnji
+// dan), odznačen = obisk spet odprt. Z nastavljeno ceno še zapravljeno =
+// količina × cena (quantity null = ni kupljeno → znesek pobriši). Drugih obiskov ne tika.
 async function syncUnitPriceSpent(
   supabase: Supa,
   visitId: string,
@@ -671,7 +672,17 @@ async function syncUnitPriceSpent(
     .select("single_item, unit_price")
     .eq("id", storeId)
     .maybeSingle();
-  if (!store?.single_item || store.unit_price === null) return {};
+  if (!store?.single_item) return {};
+  if (quantity === null) {
+    await supabase.from("cekar_list_stores").update({ done_at: null }).eq("id", visitId);
+  } else {
+    await supabase
+      .from("cekar_list_stores")
+      .update({ done_at: new Date().toISOString() })
+      .eq("id", visitId)
+      .is("done_at", null);
+  }
+  if (store.unit_price === null) return {};
   const spent =
     quantity === null ? null : Math.round(quantity * Number(store.unit_price) * 100) / 100;
   const { error } = await supabase

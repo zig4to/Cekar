@@ -149,7 +149,12 @@ export default function ListView({
         current: false, // rememberList ohrani vrednost z domače strani
         storeNames: stores.map((s) => s.name),
         storeIds: stores.map((s) => s.id),
-        visits: visits.map((v) => ({ id: v.id, storeId: v.store.id, doneAt: v.doneAt })),
+        visits: visits.map((v) => ({
+          id: v.id,
+          storeId: v.store.id,
+          doneAt: v.doneAt,
+          createdAt: v.createdAt,
+        })),
         items: detail.items.map(({ id, store_id, list_store_id, product_id, name, checked, quantity }) => ({
           id,
           store_id,
@@ -326,6 +331,7 @@ export default function ListView({
         id: visit.id,
         doneAt: visit.doneAt,
         repeat: repeated.has(store.id),
+        createdAt: visit.createdAt,
       };
       if (store.single_item) {
         return (

@@ -4,7 +4,7 @@ import { useOptimistic, useTransition, type ReactNode } from "react";
 import { MenuItem } from "@/components/ui/Menu";
 import { IconCheck, IconUndo } from "@/components/ui/icons";
 import { setVisitDoneAction } from "@/actions/cekar";
-import { visitDayLabel } from "@/lib/cekar/text";
+import { shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 
 // Obisk trgovine na seznamu (ista trgovina je lahko na seznamu večkrat).
@@ -12,10 +12,11 @@ export type VisitInfo = {
   id: string; // cekar_list_stores.id
   doneAt: string | null; // dan obiska (ob računu ali ročno)
   repeat: boolean; // trgovina je na seznamu večkrat
+  createdAt?: string; // obisk dodan na seznam
 };
 
-// Oznaka ob imenu trgovine: dan opravljenega obiska; neopravljen obisk
-// trgovine, ki je na seznamu večkrat, je „nov obisk“.
+// Oznaka ob imenu trgovine: dan opravljenega obiska (zeleno); neopravljen obisk
+// trgovine, ki je na seznamu večkrat, je „dodano 13. 12.“ (sivo).
 export function VisitBadge({ visit, stacked }: { visit: VisitInfo; stacked?: boolean }) {
   if (visit.doneAt) {
     return (
@@ -34,7 +35,7 @@ export function VisitBadge({ visit, stacked }: { visit: VisitInfo; stacked?: boo
   if (!visit.repeat) return null;
   return (
     <span className="flex-shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-      nov obisk
+      {visit.createdAt ? `dodano ${shortDateLabel(visit.createdAt)}` : "nov obisk"}
     </span>
   );
 }

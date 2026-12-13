@@ -89,7 +89,8 @@ jih prenese → `moveOpenItemsToNextVisitAction` (obstoječ neopravljen obisk is
 trgovine ali nov, na istem seznamu); šele potem morebitno „Zaključim nakup?“. „Dodaj trgovino“ ponudi tudi trgovine, ki že so na seznamu
 („še en obisk“ → nov obisk takoj za zadnjim te trgovine, z `default_items`).
 Hitro dodaj in „Zapiši na seznam“ dodata v zadnji neopravljen obisk (ali nov).
-V glavi: dan opravljenega obiska ali „nov obisk“, če je trgovina večkrat
+Pri trgovini z enim izdelkom odkljukanje obisk opravi (odznačitev ga odpre).
+V glavi: dan opravljenega obiska (zeleno) ali „dodano 13. 12.“ (`created_at` obiska, sivo), če je trgovina večkrat
 (`VisitTitle`: opravljen obisk ima na telefonu ime zgoraj in dan spodaj, manjše).
 Več obiskov iste trgovine je zloženih v eno kartico `StoreGroup` (logo, ime, „3 obiski“,
 skupni znesek; na mestu prvega obiska) z vgnezdenimi `StoreSection nested` (glava = dan

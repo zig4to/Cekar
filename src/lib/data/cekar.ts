@@ -201,7 +201,7 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
         .order("created_at", { ascending: false }),
       supabase
         .from("cekar_list_stores")
-        .select("id, list_id, store_id, position, done_at")
+        .select("id, list_id, store_id, position, done_at, created_at")
         .order("position")
         .order("created_at"),
       // vrstni red kot v ListView — loading.tsx iz tega riše takojšnji pogled
@@ -241,7 +241,12 @@ export async function getListSummaries(supabase: Supa): Promise<CekarListSummary
       current: l.id === current?.id,
       storeNames: storeIds.map((id) => storeName.get(id) ?? ""),
       storeIds,
-      visits: visits.map((v) => ({ id: v.id, storeId: v.store_id, doneAt: v.done_at })),
+      visits: visits.map((v) => ({
+        id: v.id,
+        storeId: v.store_id,
+        doneAt: v.done_at,
+        createdAt: v.created_at,
+      })),
       items: own.map(({ id, store_id, list_store_id, product_id, name, checked, quantity }) => ({
         id,
         store_id,
@@ -299,7 +304,15 @@ export async function getListDetail(
   const visits = (listStores ?? []).flatMap((ls) => {
     const store = byId.get(ls.store_id);
     return store
-      ? [{ id: ls.id, store, spent: ls.spent === null ? null : Number(ls.spent), doneAt: ls.done_at }]
+      ? [
+          {
+            id: ls.id,
+            store,
+            spent: ls.spent === null ? null : Number(ls.spent),
+            doneAt: ls.done_at,
+            createdAt: ls.created_at,
+          },
+        ]
       : [];
   });
   const stores = [...new Map(visits.map((v) => [v.store.id, v.store])).values()];
