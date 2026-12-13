@@ -498,7 +498,7 @@ export default function ListView({
         onClick={() => setAddingStore(true)}
         className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-emerald-400 py-3 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/40"
       >
-        <IconPlus /> Dodaj trgovino
+        <IconPlus /> Dodaj trgovino / obisk
       </button>
 
       {/* nakupovanje zaključeno → potrditev v istem mestu → seznam v arhiv */}

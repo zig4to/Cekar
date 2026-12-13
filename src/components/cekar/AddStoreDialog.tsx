@@ -39,7 +39,7 @@ export default function AddStoreDialog({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Dodaj trgovino">
+    <Modal open={open} onClose={onClose} title="Dodaj trgovino / obisk">
       <div className="space-y-4">
         {stores.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
