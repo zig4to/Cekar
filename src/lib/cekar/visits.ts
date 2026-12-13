@@ -32,6 +32,12 @@ export function groupVisits<V extends { id: string; doneAt: string | null }>(
   return groups;
 }
 
+// Domača jajca: trgovina z enim izdelkom, pri kateri znesek pomeni kupljeno.
+// Nima kljukic (ne izdelka ne obiska), izdelek se nikoli ne prenaša naprej.
+export function isUncheckedStore(store: { single_item: boolean; spent_means_bought?: boolean }) {
+  return store.single_item && store.spent_means_bought === true;
+}
+
 // Ali neodkljukani izdelki obiska gredo naprej (zaključek nakupa, nov teden,
 // arhiv). Ne gredo: trgovina s ceno za kos (izdelek šteje kot kupljen) in
 // trgovina, pri kateri vnesen znesek pomeni kupljeno (spent_means_bought, 0019).
@@ -40,6 +46,7 @@ export function carriesOpenItems(
   spent: number | string | null
 ) {
   if (store.single_item && store.unit_price !== null) return false;
+  if (isUncheckedStore(store)) return false;
   if (store.spent_means_bought && spent !== null) return false;
   return true;
 }

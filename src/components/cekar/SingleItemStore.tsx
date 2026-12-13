@@ -16,6 +16,7 @@ import {
   type VisitInfo,
 } from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
+import { isUncheckedStore } from "@/lib/cekar/visits";
 import { MAX_QUANTITY, dateTimeLabel, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import type { CekarItem, CekarStore } from "@/lib/types/database.types";
@@ -52,6 +53,7 @@ export default function SingleItemStore({
   const [priceOpen, setPriceOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const price = store.unit_price === null ? null : Number(store.unit_price);
+  const noCheck = template || isUncheckedStore(store); // Domača jajca: brez kljukic
   const showPrice = !template && item !== undefined && price !== null;
   const hasMeta =
     (item !== undefined && item.quantity > 1) ||
@@ -67,14 +69,14 @@ export default function SingleItemStore({
     >
       <button
         type="button"
-        disabled={!item || pending || template}
+        disabled={!item || pending || noCheck}
         onClick={() => item && onToggle(item)}
         className={clsx(
           "flex min-w-0 flex-1 items-center gap-3 pl-3 text-left sm:py-2.5",
           hasMeta ? "py-3" : "py-4"
         )}
       >
-        {!template && item && (
+        {!noCheck && item && (
           <span
             className={clsx(
               "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
@@ -155,7 +157,7 @@ export default function SingleItemStore({
           </>
         )
       )}
-      {!template && <VisitDoneButton visit={visit} label={name} />}
+      {!noCheck && <VisitDoneButton visit={visit} label={name} />}
       <Menu label={`Možnosti za ${store.name}`}>
         {(close) => (
           <>

@@ -12,6 +12,7 @@ import {
   cachedList,
   cachedStoreName,
   isCachedSingleStore,
+  isCachedUncheckedStore,
 } from "@/lib/cekar/preview";
 import { formatEur, itemsLabel, shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
@@ -51,7 +52,7 @@ export default function ListPreview() {
               hasMeta ? "py-3" : "py-4"
             )}
           >
-            {!summary.isTemplate && item && (
+            {!summary.isTemplate && item && !isCachedUncheckedStore(storeId) && (
               <span
                 className={clsx(
                   "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
