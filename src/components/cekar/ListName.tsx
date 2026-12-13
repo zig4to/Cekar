@@ -8,7 +8,7 @@ export default function ListName({ name }: { name: string }) {
     <span className="flex w-full gap-x-3 max-sm:flex-col sm:items-baseline">
       <span className="min-w-0 max-sm:whitespace-nowrap sm:truncate">{m[1]}</span>
       <span className="flex-shrink-0 whitespace-nowrap text-[0.75em] font-normal text-gray-500 sm:ml-auto sm:mr-6 dark:text-gray-400">
-        {m[2]}
+        Datum: {m[2]}
       </span>
     </span>
   );

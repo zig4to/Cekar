@@ -161,6 +161,7 @@ export default function ListView({
         })),
         total: detail.items.length,
         checked: detail.items.filter((i) => i.checked).length,
+        spent: visits.reduce((a, v) => a + (v.spent ?? 0), 0),
       },
       allStores,
       detail.products,
@@ -387,14 +388,15 @@ export default function ListView({
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold"><ListName name={list.name} /></h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {isTemplate
-              ? `Stalni seznam · ${itemsLabel(total)}`
-              : total === 0
-                ? "Prazen seznam"
-                : `${checked} od ${total} v košarici`}
-            {!isTemplate && spentTotal > 0 && ` · zapravljeno ${formatEur(spentTotal)}`}
-          </p>
+          {(isTemplate || total === 0 || spentTotal > 0) && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {isTemplate
+                ? `Stalni seznam · ${itemsLabel(total)}`
+                : total === 0
+                  ? "Prazen seznam"
+                  : `Zapravljeno: ${formatEur(spentTotal)}`}
+            </p>
+          )}
         </div>
         <Menu label="Možnosti seznama">
           {(close) => (

@@ -13,7 +13,7 @@ import {
   cachedStoreName,
   isCachedSingleStore,
 } from "@/lib/cekar/preview";
-import { itemsLabel, visitDayLabel } from "@/lib/cekar/text";
+import { formatEur, itemsLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import ListName from "@/components/cekar/ListName";
 
@@ -140,13 +140,15 @@ export default function ListPreview() {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-semibold"><ListName name={summary.name} /></h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {summary.isTemplate
-              ? `Stalni seznam · ${itemsLabel(summary.total)}`
-              : summary.total === 0
-              ? "Prazen seznam"
-              : `${summary.checked} od ${summary.total} v košarici`}
-          </p>
+          {(summary.isTemplate || summary.total === 0 || (summary.spent ?? 0) > 0) && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {summary.isTemplate
+                ? `Stalni seznam · ${itemsLabel(summary.total)}`
+                : summary.total === 0
+                ? "Prazen seznam"
+                : `Zapravljeno: ${formatEur(summary.spent ?? 0)}`}
+            </p>
+          )}
         </div>
         {/* prostor za meni, da se glava ob zamenjavi ne premakne */}
         <span className="h-9 w-9" />

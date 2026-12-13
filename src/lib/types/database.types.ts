@@ -166,6 +166,7 @@ export type CekarListSummary = {
   items: CekarItemBrief[]; // za hitro dodajanje (brez podvajanja predlogov)
   total: number;
   checked: number;
+  spent?: number; // vsota zneskov; nastavi ga samo ListView (za glavo v ListPreview)
 };
 
 // Opravljen nakup v arhivu (/arhiv).
