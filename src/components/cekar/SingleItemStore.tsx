@@ -53,7 +53,8 @@ export default function SingleItemStore({
   const [priceOpen, setPriceOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const price = store.unit_price === null ? null : Number(store.unit_price);
-  const noCheck = template || isUncheckedStore(store); // Domača jajca: brez kljukic
+  // Domača jajca: brez kljukice izdelka (nabavljeno se označi s kljukico ob ⋯)
+  const noCheck = template || isUncheckedStore(store);
   const showPrice = !template && item !== undefined && price !== null;
   const hasMeta =
     (item !== undefined && item.quantity > 1) ||
@@ -157,7 +158,7 @@ export default function SingleItemStore({
           </>
         )
       )}
-      {!noCheck && <VisitDoneButton visit={visit} label={name} />}
+      {!template && <VisitDoneButton visit={visit} label={name} />}
       <Menu label={`Možnosti za ${store.name}`}>
         {(close) => (
           <>
