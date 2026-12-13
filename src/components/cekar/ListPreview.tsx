@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { IconArrowLeft, IconCheck, IconChevronDown } from "@/components/ui/icons";
+import { IconArrowLeft, IconChevronDown } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { VisitBadge, VisitTitle } from "@/components/cekar/VisitDone";
@@ -12,7 +12,6 @@ import {
   cachedList,
   cachedStoreName,
   isCachedSingleStore,
-  isCachedUncheckedStore,
 } from "@/lib/cekar/preview";
 import { formatEur, itemsLabel, shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
@@ -41,47 +40,27 @@ export default function ListPreview() {
         // enako kot SingleItemStore: ena vrstica z izdelkom
         const item = items.find((i) => !i.checked) ?? items[0];
         const storeName = cachedStoreName(storeId);
-        const hasMeta =
-          (item !== undefined && item.quantity > 1) ||
-          (!summary.isTemplate && (visitInfo.doneAt !== null || visitInfo.repeat));
+        // dve vrstici kot SingleItemStore (gumbi so tu le prazen prostor)
         return (
           <section
             key={visit.id}
-            className={clsx(
-              "flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 sm:py-2.5 dark:border-gray-800 dark:bg-gray-900",
-              hasMeta ? "py-3" : "py-4"
-            )}
+            className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-1 dark:border-gray-800 dark:bg-gray-900"
           >
-            {!summary.isTemplate && item && !isCachedUncheckedStore(storeId) && (
-              <span
-                className={clsx(
-                  "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
-                  item.checked
-                    ? "border-emerald-500 bg-emerald-500 text-white"
-                    : "border-gray-300 dark:border-gray-600"
-                )}
-              >
-                {item.checked && <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />}
-              </span>
-            )}
-            <StoreLogo name={storeName} className="h-7 w-7 sm:h-5 sm:w-5" />
-            <span className="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col max-sm:gap-y-1 sm:items-center">
-              <span
-                className={clsx(
-                  "min-w-0 break-words font-medium sm:text-base",
-                  hasMeta ? "max-sm:text-base max-sm:leading-tight" : "text-lg",
-                  item?.checked && "text-gray-400 line-through dark:text-gray-500"
-                )}
-              >
-                {item?.name ?? storeName}
-              </span>
-              {hasMeta && (
-                <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  {item && <QuantityBadge quantity={item.quantity} checked={item.checked} />}
-                  {!summary.isTemplate && <VisitBadge visit={visitInfo} stacked />}
+            <StoreLogo name={storeName} className="h-8 w-8 flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1">
+                <span className="min-w-0 flex-1 truncate text-base font-medium">
+                  {item?.name ?? storeName}
                 </span>
-              )}
-            </span>
+                <span className="h-8 w-8" />
+              </div>
+              <div className="flex min-h-8 items-center gap-2 pr-1">
+                {!summary.isTemplate && <VisitBadge visit={visitInfo} stacked />}
+                <span className="ml-auto">
+                  {item && <QuantityBadge quantity={item.quantity} checked={false} />}
+                </span>
+              </div>
+            </div>
           </section>
         );
       }

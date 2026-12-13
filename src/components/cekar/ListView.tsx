@@ -343,7 +343,6 @@ export default function ListView({
             visit={visitInfo}
             item={own.find((i) => !i.checked) ?? own[0]}
             template={isTemplate}
-            onToggle={onToggle}
             onQuantity={onQuantity}
             onAdd={(name) => onAdd(store.id, name, 1, visit.id)}
             onRemoveStore={() => onRemoveStore(visit.id)}

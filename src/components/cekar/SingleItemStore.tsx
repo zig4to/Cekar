@@ -5,7 +5,7 @@ import Menu, { MenuItem } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Input";
-import { IconCheck, IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
+import { IconEuro, IconMinus, IconPlus, IconTrash } from "@/components/ui/icons";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import {
@@ -16,7 +16,6 @@ import {
   type VisitInfo,
 } from "@/components/cekar/VisitDone";
 import { setStoreUnitPriceAction } from "@/actions/cekar";
-import { isUncheckedStore } from "@/lib/cekar/visits";
 import { MAX_QUANTITY, dateTimeLabel, formatEur, parseAmount } from "@/lib/cekar/text";
 import clsx from "@/lib/utils/clsx";
 import type { CekarItem, CekarStore } from "@/lib/types/database.types";
@@ -32,7 +31,6 @@ export default function SingleItemStore({
   visit,
   item,
   template = false,
-  onToggle,
   onQuantity,
   onAdd,
   onRemoveStore,
@@ -42,124 +40,42 @@ export default function SingleItemStore({
   visit: VisitInfo;
   item: CekarItem | undefined;
   template?: boolean; // stalni seznam: brez odkljukanja
-  onToggle: (item: CekarItem) => void;
   onQuantity: (item: CekarItem, quantity: number) => void;
   onAdd: (name: string) => void;
   onRemoveStore: () => void;
 }) {
   const name = item?.name ?? store.default_items[0] ?? store.name;
   const pending = item?.id.startsWith("temp-") ?? false;
-  const checked = item?.checked ?? false;
   const [priceOpen, setPriceOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const price = store.unit_price === null ? null : Number(store.unit_price);
-  // Domača jajca: brez kljukice izdelka (nabavljeno se označi s kljukico ob ⋯)
-  const noCheck = template || isUncheckedStore(store);
-  const showPrice = !template && item !== undefined && price !== null;
-  const hasMeta =
-    (item !== undefined && item.quantity > 1) ||
-    (!template && (visit.doneAt !== null || visit.repeat)) ||
-    showPrice;
+  const bought = !template && visit.doneAt !== null;
+  // po nakupu se količina ne spreminja več (le prikaz 3×)
+  const canChangeQuantity = item !== undefined && !pending && !bought && !item.checked;
 
+  // Dve vrstici: zgoraj ime, kljukica nabavljeno in ⋯; spodaj oznaka obiska,
+  // znesek in desno količina (− 3 +). Izdelek nima lastne kljukice
+  // (isUncheckedStore): nakup = kljukica ob ⋯.
   return (
     <section
       className={clsx(
-        "flex items-center gap-1 rounded-lg border border-gray-200 bg-white pr-1 dark:border-gray-800 dark:bg-gray-900",
+        "flex items-center gap-3 rounded-lg border border-gray-200 bg-white py-2 pl-3 pr-1 dark:border-gray-800 dark:bg-gray-900",
         pending && "opacity-60"
       )}
     >
-      <button
-        type="button"
-        disabled={!item || pending || noCheck}
-        onClick={() => item && onToggle(item)}
-        className={clsx(
-          "flex min-w-0 flex-1 items-center gap-3 pl-3 text-left sm:py-2.5",
-          hasMeta ? "py-3" : "py-4"
-        )}
-      >
-        {!noCheck && item && (
+      <StoreLogo name={store.name} className="h-8 w-8 flex-shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1">
           <span
             className={clsx(
-              "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
-              checked
-                ? "border-emerald-500 bg-emerald-500 text-white"
-                : "border-gray-300 dark:border-gray-600"
-            )}
-          >
-            {checked && <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />}
-          </span>
-        )}
-        <StoreLogo name={store.name} className="h-7 w-7 sm:h-5 sm:w-5" />
-        {/* na telefonu ime v svoji vrstici, oznaka obiska, količina in znesek pod njim */}
-        <span className="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col max-sm:gap-y-1 sm:items-center">
-          <span
-            className={clsx(
-              "min-w-0 break-words font-medium sm:text-base",
-              hasMeta ? "max-sm:text-base max-sm:leading-tight" : "text-lg",
-              checked && "text-gray-400 line-through dark:text-gray-500",
+              "min-w-0 flex-1 truncate text-base font-medium",
               !item && "text-gray-400 dark:text-gray-500"
             )}
           >
             {name}
           </span>
-          {hasMeta && (
-            <span className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1">
-              {item && <QuantityBadge quantity={item.quantity} checked={checked} />}
-              {!template && <VisitBadge visit={visit} stacked />}
-              {showPrice && item && price !== null && (
-                <span
-                  title={`${item.quantity} × ${formatEur(price)}`}
-                  className={clsx(
-                    "whitespace-nowrap text-xs font-semibold tabular-nums sm:ml-auto",
-                    checked
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-gray-500 dark:text-gray-400"
-                  )}
-                >
-                  {formatEur(Math.round(item.quantity * price * 100) / 100)}
-                </span>
-              )}
-            </span>
-          )}
-        </span>
-      </button>
-
-      {!item ? (
-        <button
-          type="button"
-          aria-label={`Dodaj ${name}`}
-          onClick={() => onAdd(name)}
-          className="rounded p-1.5 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
-        >
-          <IconPlus />
-        </button>
-      ) : (
-        !checked &&
-        !pending && (
-          <>
-            <button
-              type="button"
-              aria-label={`Manj: ${name}`}
-              disabled={item.quantity <= 1}
-              onClick={() => onQuantity(item, item.quantity - 1)}
-              className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent dark:hover:bg-gray-800 dark:hover:text-gray-200"
-            >
-              <IconMinus />
-            </button>
-            <button
-              type="button"
-              aria-label={`Več: ${name}`}
-              disabled={item.quantity >= MAX_QUANTITY}
-              onClick={() => onQuantity(item, item.quantity + 1)}
-              className="rounded p-1.5 text-gray-400 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-30 dark:hover:bg-emerald-950 dark:hover:text-emerald-300"
-            >
-              <IconPlus />
-            </button>
-          </>
-        )
-      )}
-      {!template && <VisitDoneButton visit={visit} label={name} />}
-      <Menu label={`Možnosti za ${store.name}`}>
+          {!template && <VisitDoneButton visit={visit} label={name} />}
+          <Menu label={`Možnosti za ${store.name}`}>
         {(close) => (
           <>
             <MenuItem
@@ -184,6 +100,59 @@ export default function SingleItemStore({
           </>
         )}
       </Menu>
+        </div>
+        <div className="flex min-h-8 items-center gap-2 pr-1">
+          {!template && <VisitBadge visit={visit} stacked />}
+          {!template && item && price !== null && (
+            <span
+              title={`${item.quantity} × ${formatEur(price)}`}
+              className={clsx(
+                "whitespace-nowrap text-sm font-semibold tabular-nums",
+                bought ? "text-emerald-700 dark:text-emerald-400" : "text-gray-500 dark:text-gray-400"
+              )}
+            >
+              {formatEur(Math.round(item.quantity * price * 100) / 100)}
+            </span>
+          )}
+          <span className="ml-auto flex items-center">
+            {!item ? (
+              <button
+                type="button"
+                onClick={() => onAdd(name)}
+                className="flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+              >
+                <IconPlus className="h-4 w-4" /> Dodaj
+              </button>
+            ) : canChangeQuantity ? (
+              <span className="flex items-center rounded-full border border-gray-200 dark:border-gray-700">
+                <button
+                  type="button"
+                  aria-label={`Manj: ${name}`}
+                  disabled={item.quantity <= 1}
+                  onClick={() => onQuantity(item, item.quantity - 1)}
+                  className="rounded-full p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-30 disabled:hover:bg-transparent dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                >
+                  <IconMinus className="h-4 w-4" />
+                </button>
+                <span className="min-w-6 text-center text-sm font-semibold tabular-nums">
+                  {item.quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Več: ${name}`}
+                  disabled={item.quantity >= MAX_QUANTITY}
+                  onClick={() => onQuantity(item, item.quantity + 1)}
+                  className="rounded-full p-1 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-emerald-950 dark:hover:text-emerald-300"
+                >
+                  <IconPlus className="h-4 w-4" />
+                </button>
+              </span>
+            ) : (
+              <QuantityBadge quantity={item.quantity} checked={false} />
+            )}
+          </span>
+        </div>
+      </div>
       {!template && (
         <VisitInfoDialog
           open={infoOpen}
