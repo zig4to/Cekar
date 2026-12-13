@@ -24,6 +24,7 @@ import {
   IconArrowDown,
   IconArrowUp,
   IconCheck,
+  IconChevronDown,
   IconCopy,
   IconList,
   IconLogout,
@@ -50,6 +51,34 @@ const CARD =
 const ICON_BTN =
   "rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 dark:hover:bg-gray-800 dark:hover:text-gray-200";
 
+// Naslov zložljivega razdelka (Trgovine, Kategorije): puščica, ime, število.
+function SectionToggle({
+  open,
+  onToggle,
+  title,
+  count,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  title: string;
+  count: number;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+    >
+      <IconChevronDown
+        className={`h-4 w-4 flex-shrink-0 text-gray-400 transition-transform ${open ? "" : "-rotate-90"}`}
+      />
+      <span className="font-semibold">{title}</span>
+      <span className="text-sm text-gray-500 dark:text-gray-400">{count}</span>
+    </button>
+  );
+}
+
 export default function Settings({
   email,
   membership,
@@ -66,6 +95,9 @@ export default function Settings({
   const { household, member } = membership;
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [copied, setCopied] = useState(false);
+  // trgovine in kategorije so ob odprtju zložene
+  const [storesOpen, setStoresOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -191,7 +223,12 @@ export default function Settings({
 
       <section className={CARD}>
         <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold">Trgovine</p>
+          <SectionToggle
+            open={storesOpen}
+            onToggle={() => setStoresOpen((v) => !v)}
+            title="Trgovine"
+            count={stores.length}
+          />
           <Button
             variant="secondary"
             onClick={() =>
@@ -205,6 +242,7 @@ export default function Settings({
             <IconPlus /> Dodaj
           </Button>
         </div>
+        {storesOpen && (
         <ul className="divide-y divide-gray-100 dark:divide-gray-800">
           {stores.map((s, i) => (
             <li key={s.id} className="flex items-center gap-1 py-1.5">
@@ -276,16 +314,17 @@ export default function Settings({
             </li>
           ))}
         </ul>
+        )}
       </section>
 
       <section className={CARD}>
         <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="font-semibold">Kategorije</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              V tem vrstnem redu so izdelki razvrščeni znotraj trgovine.
-            </p>
-          </div>
+          <SectionToggle
+            open={categoriesOpen}
+            onToggle={() => setCategoriesOpen((v) => !v)}
+            title="Kategorije"
+            count={categories.length}
+          />
           <Button
             variant="secondary"
             className="flex-shrink-0"
@@ -300,6 +339,11 @@ export default function Settings({
             <IconPlus /> Dodaj
           </Button>
         </div>
+        {categoriesOpen && (
+        <>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          V tem vrstnem redu so izdelki razvrščeni znotraj trgovine.
+        </p>
         <ul className="divide-y divide-gray-100 dark:divide-gray-800">
           {categories.map((c, i) => (
             <li key={c.id} className="flex items-center gap-1 py-1.5">
@@ -356,6 +400,8 @@ export default function Settings({
             </li>
           ))}
         </ul>
+        </>
+        )}
       </section>
 
       <Link
