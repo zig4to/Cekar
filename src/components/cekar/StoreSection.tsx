@@ -20,6 +20,7 @@ import ReceiptButtons from "@/components/cekar/ReceiptButtons";
 import SpentButton from "@/components/cekar/SpentButton";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import {
+  VisitDoneButton,
   VisitDoneMenuItem,
   VisitInfoDialog,
   VisitInfoMenuItem,
@@ -181,6 +182,8 @@ export default function StoreSection({
         {!template && receiptProps && (
           <ReceiptButtons store={store} {...receiptProps} />
         )}
+        {/* meso (znesek = kupljeno): kljukica nabavljeno ob meniju namesto v njem */}
+        {!template && store.spent_means_bought && <VisitDoneButton visit={visit} label={store.name} />}
         <Menu label={`Možnosti za ${store.name}`}>
           {(close) => (
             <>
@@ -194,7 +197,7 @@ export default function StoreSection({
               >
                 <IconList /> Uredi izdelke trgovine
               </MenuItem>
-              {!template && <VisitDoneMenuItem visit={visit} close={close} />}
+              {!template && !store.spent_means_bought && <VisitDoneMenuItem visit={visit} close={close} />}
               <RemoveStoreItems
                 itemCount={items.length}
                 onRemove={() => {

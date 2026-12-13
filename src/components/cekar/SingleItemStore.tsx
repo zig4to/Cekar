@@ -10,7 +10,7 @@ import StoreLogo from "@/components/cekar/StoreLogo";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import {
   VisitBadge,
-  VisitDoneMenuItem,
+  VisitDoneButton,
   VisitInfoDialog,
   VisitInfoMenuItem,
   type VisitInfo,
@@ -155,6 +155,7 @@ export default function SingleItemStore({
           </>
         )
       )}
+      {!template && <VisitDoneButton visit={visit} label={name} />}
       <Menu label={`Možnosti za ${store.name}`}>
         {(close) => (
           <>
@@ -167,7 +168,6 @@ export default function SingleItemStore({
               <IconEuro />
               {price === null ? `Nastavi ceno: ${name}` : `Cena: ${formatEur(price)} / kos`}
             </MenuItem>
-            {!template && <VisitDoneMenuItem visit={visit} close={close} />}
             <MenuItem
               danger
               onClick={() => {

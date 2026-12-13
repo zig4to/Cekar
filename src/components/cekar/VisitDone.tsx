@@ -166,3 +166,32 @@ export function VisitDoneMenuItem({ visit, close }: { visit: VisitInfo; close: (
     </MenuItem>
   );
 }
+
+// Isto kot VisitDoneMenuItem, a kot gumb s kljukico levo od menija ⋯ (mleko,
+// jajca, meso): klik = nabavljeno (zelena), ponovni klik obisk spet odpre.
+export function VisitDoneButton({ visit, label }: { visit: VisitInfo; label: string }) {
+  const [, startTransition] = useTransition();
+  const [done, setDone] = useOptimistic(visit.doneAt !== null);
+  return (
+    <button
+      type="button"
+      aria-label={done ? `${label}: obisk ni opravljen` : `${label}: nabavljeno`}
+      aria-pressed={done}
+      title={done ? "Obisk ni opravljen" : "Nabavljeno"}
+      onClick={() =>
+        startTransition(async () => {
+          setDone(!done);
+          await setVisitDoneAction(visit.id, !done);
+        })
+      }
+      className={clsx(
+        "rounded p-1.5",
+        done
+          ? "text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+          : "text-gray-400 hover:bg-gray-100 hover:text-emerald-700 dark:hover:bg-gray-800 dark:hover:text-emerald-300"
+      )}
+    >
+      <IconCheck strokeWidth={done ? 3 : 2} />
+    </button>
+  );
+}
