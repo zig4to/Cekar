@@ -22,6 +22,7 @@ import ThemeToggle from "@/components/theme/ThemeToggle";
 import StoreLogo from "@/components/cekar/StoreLogo";
 import {
   IconArrowDown,
+  IconArrowLeft,
   IconArrowUp,
   IconCheck,
   IconChevronDown,
@@ -134,7 +135,16 @@ export default function Settings({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Nastavitve</h1>
+      <div className="flex items-center gap-2">
+        <Link
+          href="/"
+          aria-label="Nazaj"
+          className="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+        >
+          <IconArrowLeft />
+        </Link>
+        <h1 className="text-xl font-semibold">Nastavitve</h1>
+      </div>
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       <section className={CARD}>
