@@ -32,10 +32,10 @@ export function groupVisits<V extends { id: string; doneAt: string | null }>(
   return groups;
 }
 
-// Trgovina z enim izdelkom (Domače mleko, Domača jajca): nima kljukice izdelka
-// (samo „nabavljeno“ ob ⋯), izdelek se nikoli ne prenaša naprej.
-export function isUncheckedStore(store: { single_item: boolean }) {
-  return store.single_item;
+// Domače mleko, Domača jajca (single_item) in Domače meso (spent_means_bought):
+// izdelki nimajo kljukice (samo „nabavljeno“ ob ⋯) in se nikoli ne prenašajo naprej.
+export function isUncheckedStore(store: { single_item: boolean; spent_means_bought?: boolean }) {
+  return store.single_item || store.spent_means_bought === true;
 }
 
 // Ali neodkljukani izdelki obiska gredo naprej (zaključek nakupa, nov teden,

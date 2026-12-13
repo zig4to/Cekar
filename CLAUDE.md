@@ -137,8 +137,8 @@ samo v bazi) — vnesen znesek obiska = kupljeno (`setStoreSpentAction` izdelke 
 odkljuka): neodkljukani se ob zaključku, novem tednu
 ali v arhivu ne prenesejo in po vnosu zneska ni vprašanja o prenosu. Pravilo za vse poti
 je `carriesOpenItems` (`src/lib/cekar/visits.ts`, skupaj s ceno za kos).
-`single_item` (Domače mleko, Domača jajca, `isUncheckedStore`): brez kljukice
-izdelka, nikoli se ne prenaša. Mleko, jajca in meso imajo kljukico „nabavljeno“
+`single_item` ali `spent_means_bought` (Domače mleko, jajca, meso; `isUncheckedStore`):
+izdelki brez kljukice, nikoli se ne prenašajo. Mleko, jajca in meso imajo kljukico „nabavljeno“
 (`VisitDoneButton`, dan obiska) levo od menija ⋯ namesto v njem.
 
 `0007_template_list.sql`: `cekar_lists.is_template` — **stalni seznam** (en na

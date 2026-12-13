@@ -29,6 +29,7 @@ import {
 } from "@/components/cekar/VisitDone";
 import QuantityBadge from "@/components/cekar/QuantityBadge";
 import { MAX_QUANTITY, shortDateLabel, visitDayLabel } from "@/lib/cekar/text";
+import { isUncheckedStore } from "@/lib/cekar/visits";
 import { setShowCategories } from "@/lib/cekar/collapsed";
 import { groupByCategory } from "@/lib/cekar/categories";
 import clsx from "@/lib/utils/clsx";
@@ -116,6 +117,8 @@ export default function StoreSection({
   // Ob vsakem odprtju seznama so trgovine zložene; zloženost se ne shranjuje.
   const [collapsed, setCollapsedState] = useState(true);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Domače meso: izdelki brez kljukic (nabavljeno se označi s kljukico ob ⋯)
+  const noCheck = template || isUncheckedStore(store);
   const toggleCollapsed = () => setCollapsedState((c) => !c);
 
   return (
@@ -270,11 +273,11 @@ export default function StoreSection({
               >
                 <button
                   type="button"
-                  disabled={isTemp(item) || template}
+                  disabled={isTemp(item) || noCheck}
                   onClick={() => onToggle(item)}
                   className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
                 >
-                  {!template && (
+                  {!noCheck && (
                   <span
                     className={clsx(
                       "flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2",
